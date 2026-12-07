@@ -19,13 +19,40 @@ function abrirBanco() {
   });
 }
 
-async function lembreteDe(dia) {
+async function ler(chave) {
   const d = await abrirBanco();
   return new Promise((ok) => {
-    const r = d.transaction(LOJA).objectStore(LOJA).get(dia);
+    const r = d.transaction(LOJA).objectStore(LOJA).get(chave);
     r.onsuccess = () => ok(r.result || null);
     r.onerror = () => ok(null);
   });
+}
+
+async function gravar(chave, valor) {
+  const d = await abrirBanco();
+  return new Promise((ok) => {
+    const t = d.transaction(LOJA, "readwrite");
+    t.objectStore(LOJA).put(valor, chave);
+    t.oncomplete = () => ok();
+    t.onerror = () => ok();
+  });
+}
+
+/** Aviso de atualização ainda não mostrado neste aparelho (o app grava o endereço do servidor em "_config"). */
+async function avisoPendente() {
+  try {
+    const config = await ler("_config");
+    if (!config || !config.urlServidor) return null;
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 4000);
+    const r = await fetch(`${config.urlServidor.replace(/\/$/, "")}/avisos/atual`, { signal: ctrl.signal, cache: "no-store" });
+    clearTimeout(t);
+    const { aviso } = await r.json();
+    if (!aviso || aviso.versao === (await ler("_avisoVisto"))) return null;
+    return aviso;
+  } catch {
+    return null;
+  }
 }
 
 function amanha() {
@@ -37,21 +64,23 @@ function amanha() {
 
 async function mostrar() {
   const dia = amanha();
-  let l = null;
-  try {
-    l = await lembreteDe(dia);
-  } catch {
-    /* mostra o aviso genérico */
+  const [aviso, l] = await Promise.all([avisoPendente(), ler(dia).catch(() => null)]);
+  const opcoes = { icon: "icon-192.png", data: { url: self.registration.scope } };
+  const mostradas = [];
+  if (aviso) {
+    await gravar("_avisoVisto", aviso.versao);
+    mostradas.push(self.registration.showNotification("Novas atualizações no seu app", { ...opcoes, body: aviso.corpo, tag: "novidades" }));
+  }
+  if (l) {
+    mostradas.push(self.registration.showNotification(l.titulo, { ...opcoes, body: l.corpo, tag: `vencimentos-${dia}` }));
   }
   // O iPhone exige que todo push mostre uma notificação.
-  const titulo = l ? l.titulo : "Lembretes de vencimento ativos ✔";
-  const corpo = l ? l.corpo : "Nenhuma conta em aberto vence amanhã.";
-  return self.registration.showNotification(titulo, {
-    body: corpo,
-    icon: "icon-192.png",
-    tag: `vencimentos-${dia}`,
-    data: { url: self.registration.scope },
-  });
+  if (!mostradas.length) {
+    mostradas.push(self.registration.showNotification("Lembretes de vencimento ativos ✔", {
+      ...opcoes, body: "Nenhuma conta em aberto vence amanhã.", tag: `vencimentos-${dia}`,
+    }));
+  }
+  return Promise.all(mostradas);
 }
 
 self.addEventListener("push", (evento) => {

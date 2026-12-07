@@ -4,13 +4,16 @@ import { hojeDoAparelho } from "../core/datas";
 import type { Estado } from "../core/tipos";
 import { abrirComPin, derivarChave, ITERACOES, novoSalt, type Cifrado } from "../storage/cripto";
 import {
-  apagarTudo, completarUi, lerConviteLocal, lerSituacao, pedirArmazenamentoPersistente, salvarCifrado, salvarConviteLocal, UI_PADRAO,
+  apagarTudo, completarUi, lerConviteLocal, lerNovidadeVista, lerSituacao, pedirArmazenamentoPersistente, salvarCifrado,
+  salvarConfigServiceWorker, salvarConviteLocal, salvarNovidadeVista, UI_PADRAO,
   type ConviteLocal, type EstadoUi, type Gravado,
 } from "../storage/db";
 import { AcessoBloqueado, SemConexao, TelaConvite, TelaInstalar } from "../ui/telas/Convite";
+import { TelaNovidades } from "../ui/telas/Novidades";
 import { CriarPin, Desbloquear } from "../ui/telas/Pin";
 import { confirmarConvite, dentroDoPrazoOffline, INTERVALO_CONFIRMACAO_MS } from "./convite";
 import { ehIOS, emModoApp } from "./plataforma";
+import { novidadesNaoVistas, VERSAO_NOVIDADES, type Novidade } from "./novidades";
 
 interface ContextoApp {
   estado: Estado;
@@ -49,6 +52,7 @@ type Situacao =
   | { tipo: "convite" }
   | { tipo: "acesso-bloqueado"; cifrado: Cifrado | null }
   | { tipo: "sem-conexao" }
+  | { tipo: "novidades"; lista: Novidade[]; depois: Situacao }
   | Pronto
   | { tipo: "erro"; msg: string };
 
@@ -66,6 +70,20 @@ async function situacaoDosDados(): Promise<Situacao> {
   if (g.tipo === "cifrado") return { tipo: "bloqueado", cifrado: g.cifrado };
   if (g.tipo === "sem-cifra") return { tipo: "criar-pin", pendente: g.gravado, migracao: true };
   return { tipo: "vazio" };
+}
+
+/**
+ * Depois do convite: mostra as novidades ainda não vistas (antes do PIN) e segue para os dados.
+ * Aparelho sem dados é instalação nova: nada a mostrar, tudo conta como visto.
+ */
+async function aposAcesso(): Promise<Situacao> {
+  const depois = await situacaoDosDados();
+  if (depois.tipo === "vazio") {
+    await salvarNovidadeVista(VERSAO_NOVIDADES);
+    return depois;
+  }
+  const lista = novidadesNaoVistas(await lerNovidadeVista());
+  return lista.length ? { tipo: "novidades", lista, depois } : depois;
 }
 
 /**
@@ -106,7 +124,7 @@ export function ProvedorApp({ vazio, children }: { vazio: (iniciar: ContextoApp[
     try {
       const a = await verificarAcesso();
       ultimaVerificacao.current = Date.now();
-      setS(a === "livre" ? await situacaoDosDados() : a);
+      setS(a === "livre" ? await aposAcesso() : a);
     } catch (e) {
       setS({ tipo: "erro", msg: (e as Error).message });
     }
@@ -114,6 +132,7 @@ export function ProvedorApp({ vazio, children }: { vazio: (iniciar: ContextoApp[
 
   useEffect(() => {
     void abrir();
+    void salvarConfigServiceWorker(import.meta.env.VITE_URL_LEMBRETES ?? "");
     void pedirArmazenamentoPersistente();
 
     let escondidoEm: number | null = null;
@@ -223,8 +242,10 @@ export function ProvedorApp({ vazio, children }: { vazio: (iniciar: ContextoApp[
   if (s.tipo === "convite" && !emModoApp() && !noNavegador)
     return <TelaInstalar aoContinuar={ehIOS() ? undefined : () => setNoNavegador(true)} />;
   if (s.tipo === "convite")
-    return <TelaConvite aoUsar={async (c: ConviteLocal) => { await salvarConviteLocal(c); setS(await situacaoDosDados()); }} />;
+    return <TelaConvite aoUsar={async (c: ConviteLocal) => { await salvarConviteLocal(c); setS(await aposAcesso()); }} />;
   if (s.tipo === "acesso-bloqueado") return <AcessoBloqueado cifrado={s.cifrado} />;
+  if (s.tipo === "novidades")
+    return <TelaNovidades novidades={s.lista} aoFechar={async () => { await salvarNovidadeVista(VERSAO_NOVIDADES); setS(s.depois); }} />;
   if (s.tipo === "sem-conexao") return <SemConexao aoTentar={() => { setS({ tipo: "carregando" }); void abrir(); }} />;
   return (
     <Ctx.Provider value={{ estado: s.estado, ui: s.ui, contas: contas!, alterarEstado, alterarUi, substituirTudo, bloquear, trocarPin }}>

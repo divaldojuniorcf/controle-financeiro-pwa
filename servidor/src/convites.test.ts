@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { avisoAtivo, CORPO_PADRAO, novoAviso, VALIDADE_AVISO_MS } from "./avisos";
 import {
   aplicarAcao, criarConvite, formatarCodigo, gerarCodigo, lerConvite, listarConvites, normalizarCodigo,
   usarConvite, verificarConvite, vincularLembrete, type KV,
@@ -76,5 +77,16 @@ describe("Convites", () => {
     expect((await lerConvite(kv, c.codigo))!.ultimoAcesso).toBe(1_000);
     await verificarConvite(kv, c.codigo, A, uso.token, 1_000 + 12 * 3_600_000);
     expect((await lerConvite(kv, c.codigo))!.ultimoAcesso).toBe(1_000 + 12 * 3_600_000);
+  });
+});
+
+describe("Aviso de atualização", () => {
+  it("texto curto, com padrão quando vazio, e válido por 24 h", () => {
+    const a = novoAviso("   ", 1_000);
+    expect(a.corpo).toBe(CORPO_PADRAO);
+    expect(novoAviso("x".repeat(500)).corpo).toHaveLength(140);
+    expect(avisoAtivo(a, 1_000 + VALIDADE_AVISO_MS)).toEqual(a);
+    expect(avisoAtivo(a, 1_001 + VALIDADE_AVISO_MS)).toBeNull();
+    expect(avisoAtivo(null)).toBeNull();
   });
 });

@@ -1,0 +1,31 @@
+// O que mudou em cada atualização. A mais recente fica no topo.
+// Ao publicar uma atualização que valha avisar, acrescente uma entrada aqui com uma versão nova.
+
+export interface Novidade {
+  /** Identificador único e crescente (data da atualização, aaaa-mm-dd). */
+  versao: string;
+  titulo: string;
+  itens: string[];
+}
+
+export const NOVIDADES: Novidade[] = [
+  {
+    versao: "2026-12-07",
+    titulo: "Pix, boleto, calendário e convites",
+    itens: [
+      "Contas a Pagar e a Receber: o calendário da data escolhida mostra bolinhas nos dias com contas (vermelha = em aberto, verde = tudo baixado).",
+      "Lançamentos: guarde o Pix copia e cola ou a linha digitável do boleto. Em Contas a Pagar, o botão \"Pagar\" copia o código para colar no app do banco.",
+      "Contas mensais repetem o Pix nos próximos meses (boleto não, porque muda todo mês).",
+      "O app agora é usado por convite, e se atualiza sozinho quando há versão nova.",
+      "Esta tela: sempre que houver novidades, elas aparecem aqui na primeira vez que você abrir o app.",
+    ],
+  },
+];
+
+/** Versão mais recente das novidades. */
+export const VERSAO_NOVIDADES = NOVIDADES[0]!.versao;
+
+/** Novidades que este aparelho ainda não viu (no máximo as 3 últimas). */
+export function novidadesNaoVistas(vista: string | null, lista: Novidade[] = NOVIDADES): Novidade[] {
+  return lista.filter((n) => vista === null || n.versao > vista).slice(0, vista === null ? 1 : 3);
+}

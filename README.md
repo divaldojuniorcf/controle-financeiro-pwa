@@ -149,6 +149,15 @@ Quem já tinha dados cola o convite uma vez e segue para o PIN, com os dados int
 
 Para trocar a senha de administração: `npx wrangler secret put ADMIN_SENHA` na pasta `servidor/`.
 
+### Novidades e aviso de atualização
+
+- **Tela de novidades:** na primeira abertura depois de uma atualização, o app mostra "Novidades no seu app"
+  (antes do PIN). O texto fica em `src/app/novidades.ts`: para uma atualização que valha mostrar, acrescente
+  uma entrada no topo com uma versão nova (data `aaaa-mm-dd`). Instalações novas não veem a tela.
+- **Notificação:** na página `/admin`, em **Aviso de atualização**, toque em **Enviar aviso**. Os aparelhos com
+  lembretes ativos recebem "Novas atualizações no seu app" (o aviso vale por 24 h). Publique a atualização
+  antes de avisar.
+
 ---
 
 ## 7. Como o app reproduz a planilha

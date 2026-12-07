@@ -3,6 +3,7 @@
 // Na hora marcada envia um push vazio; o próprio iPhone monta a notificação com os nomes.
 // Convites: cada código libera o app em 1 aparelho; o dono gerencia em /admin.
 import { paginaAdmin } from "./admin";
+import { avisoAtivo, CHAVE_AVISO, novoAviso, type Aviso } from "./avisos";
 import { ID_VALIDO, separarVencidos, validarAssinatura, validarHorarios, type Dispositivo } from "./agenda";
 import {
   aplicarAcao, criarConvite, listarConvites, normalizarCodigo, usarConvite, verificarConvite, vincularLembrete,
@@ -44,6 +45,18 @@ async function mesmaSenha(a: string, b: string): Promise<boolean> {
   let dif = 0;
   for (let i = 0; i < ha.length; i++) dif |= ha.charCodeAt(i) ^ hb.charCodeAt(i);
   return dif === 0 && !!b;
+}
+
+/** Chaves dos aparelhos com lembretes ativos. */
+async function chavesDeAparelhos(env: Env): Promise<string[]> {
+  const chaves: string[] = [];
+  let cursor: string | undefined;
+  do {
+    const p = await env.DISPOSITIVOS.list({ prefix: PREFIXO, cursor });
+    chaves.push(...p.keys.map((k) => k.name));
+    cursor = p.list_complete ? undefined : p.cursor;
+  } while (cursor);
+  return chaves;
 }
 
 /** Envia um push vazio. Devolve false se a assinatura não vale mais (app desinstalado, permissão retirada). */
@@ -93,6 +106,23 @@ async function admin(req: Request, env: Env, caminho: string): Promise<Response>
     const c = await criarConvite(env.DISPOSITIVOS, typeof corpo.nome === "string" ? corpo.nome : "");
     return json({ convite: { codigo: c.codigo, nome: c.nome } }, 200, seguro);
   }
+  if (caminho === "/admin/api/avisos" && req.method === "GET") {
+    return json({ aparelhos: (await chavesDeAparelhos(env)).length }, 200, seguro);
+  }
+  if (caminho === "/admin/api/avisos" && req.method === "POST") {
+    // Aviso de atualização: guarda o texto e manda um push vazio a cada aparelho com lembretes.
+    const corpo = (await req.json().catch(() => ({}))) as { corpo?: unknown };
+    const aviso = novoAviso(corpo.corpo);
+    await env.DISPOSITIVOS.put(CHAVE_AVISO, JSON.stringify(aviso));
+    let enviados = 0;
+    for (const chave of await chavesDeAparelhos(env)) {
+      const bruto = await env.DISPOSITIVOS.get(chave);
+      if (!bruto) continue;
+      if (await enviarPush(JSON.parse(bruto) as Dispositivo, env)) enviados++;
+      else await env.DISPOSITIVOS.delete(chave);
+    }
+    return json({ enviados }, 200, seguro);
+  }
   const m = /^\/admin\/api\/convites\/([A-Z0-9]+)\/(bloquear|desbloquear|liberar|excluir)$/.exec(caminho);
   if (m && req.method === "POST") {
     const c = await aplicarAcao(env.DISPOSITIVOS, m[1]!, m[2] as AcaoAdmin, PREFIXO);
@@ -120,6 +150,13 @@ export default {
     if (caminho === "/convites/verificar" && req.method === "POST") {
       const corpo = (await req.json().catch(() => ({}))) as CredencialConvite;
       return json({ situacao: await conviteValido(env, corpo) }, 200, h);
+    }
+
+    // ---------- aviso de atualização (lido pelo service worker ao receber um push) ----------
+    if (caminho === "/avisos/atual" && req.method === "GET") {
+      const bruto = await env.DISPOSITIVOS.get(CHAVE_AVISO);
+      const aviso = avisoAtivo(bruto ? (JSON.parse(bruto) as Aviso) : null);
+      return json({ aviso: aviso ? { versao: aviso.versao, corpo: aviso.corpo } : null }, 200, { ...h, "Cache-Control": "no-store" });
     }
 
     // ---------- lembretes ----------

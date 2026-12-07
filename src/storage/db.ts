@@ -119,9 +119,28 @@ export interface LembreteLocal {
 export async function salvarLembretesLocais(lembretes: LembreteLocal[]): Promise<void> {
   const d = await db();
   const tx = d.transaction(LOJA_LEMBRETES, "readwrite");
-  await tx.store.clear();
+  // Troca só os lembretes (chave = data); mantém "_config" e "_avisoVisto", usados pelo service worker.
+  const chaves = (await tx.store.getAllKeys()).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(String(k)));
+  await Promise.all(chaves.map((k) => tx.store.delete(k)));
   await Promise.all(lembretes.map((l) => tx.store.put(l, l.dia)));
   await tx.done;
+}
+
+/** Endereço do servidor para o service worker consultar avisos de atualização (lido em public/sw-push.js). */
+export async function salvarConfigServiceWorker(urlServidor: string): Promise<void> {
+  await (await db()).put(LOJA_LEMBRETES, { urlServidor }, "_config");
+}
+
+// ---------- novidades já vistas neste aparelho (fora da cifra: a tela aparece antes do PIN) ----------
+
+const CHAVE_NOVIDADE = "novidadeVista";
+
+export async function lerNovidadeVista(): Promise<string | null> {
+  return ((await (await db()).get(LOJA, CHAVE_NOVIDADE)) as string | undefined) ?? null;
+}
+
+export async function salvarNovidadeVista(versao: string): Promise<void> {
+  await (await db()).put(LOJA, versao, CHAVE_NOVIDADE);
 }
 
 /** Pede ao navegador para não apagar os dados por falta de espaço. */

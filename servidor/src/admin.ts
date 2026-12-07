@@ -52,6 +52,11 @@ export function paginaAdmin(urlApp: string): string {
     </div>
     <div class="linha"><input id="nome" maxlength="60" placeholder="Nome do convite (ex.: amigo-joão)"><button class="prim" id="btCriar">Criar convite</button></div>
     <div id="lista"></div>
+    <div class="convite">
+      <div class="nome">Aviso de atualização</div>
+      <p class="ajuda">Envia a notificação "Novas atualizações no seu app" para os aparelhos com lembretes ativos. Ao abrir o app, cada pessoa vê a tela de novidades.</p>
+      <div class="linha"><input id="corpoAviso" maxlength="140" placeholder="Texto (opcional): Toque para ver o que mudou."><button class="prim" id="btAvisar">Enviar aviso</button></div>
+    </div>
     <div class="linha"><button id="btSair">Sair</button></div>
   </section>
 </main>
@@ -107,6 +112,16 @@ export function paginaAdmin(urlApp: string): string {
     try {
       const { convite } = await api("POST", "/convites", { nome: $("nome").value });
       $("nome").value = ""; await carregar(); aviso("Convite " + fmt(convite.codigo) + " criado.");
+    } catch (e) { aviso(e.message); }
+  };
+  $("btAvisar").onclick = async () => {
+    try {
+      const { aparelhos } = await api("GET", "/avisos");
+      if (!aparelhos) { aviso("Nenhum aparelho com lembretes ativos para avisar."); return; }
+      if (!confirm("Enviar a notificação \\"Novas atualizações no seu app\\" para " + aparelhos + " aparelho(s)?")) return;
+      const { enviados } = await api("POST", "/avisos", { corpo: $("corpoAviso").value });
+      $("corpoAviso").value = "";
+      aviso("Aviso enviado para " + enviados + " aparelho(s).");
     } catch (e) { aviso(e.message); }
   };
   const CONFIRMA = {
