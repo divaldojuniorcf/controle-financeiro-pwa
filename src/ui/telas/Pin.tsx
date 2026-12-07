@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import type { RespostaOferta } from "../../core/biometria";
 import { criptografiaDisponivel, MSG_SEM_HTTPS, PIN_VALIDO, PinIncorreto } from "../../storage/cripto";
 
 const MAX_TENTATIVAS = 5;
@@ -110,17 +111,33 @@ export function Desbloquear({
     }
   }
 
-  async function biometria() {
+  async function biometria(automatico = false) {
     if (!aoBiometria) return;
     setOcupado(true);
     setErro(null);
     try {
       await aoBiometria();
     } catch (x) {
-      setErro((x as Error).message);
+      // Na tentativa automática, cancelar (ou o iPhone exigir um toque) não é erro: o botão continua ali.
+      if (!automatico) setErro((x as Error).message);
       setOcupado(false);
     }
   }
+
+  // Chama o Face ID sozinho uma vez, assim que a tela aparece (com o app visível).
+  const tentouSozinho = useRef(false);
+  useEffect(() => {
+    if (!aoBiometria) return;
+    const tentar = () => {
+      if (tentouSozinho.current || document.visibilityState !== "visible") return;
+      tentouSozinho.current = true;
+      void biometria(true);
+    };
+    tentar();
+    document.addEventListener("visibilitychange", tentar);
+    return () => document.removeEventListener("visibilitychange", tentar);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function apagar() {
     if (!confirm(CONFIRMA_APAGAR[0]) || !confirm(CONFIRMA_APAGAR[1])) return;
@@ -132,7 +149,7 @@ export function Desbloquear({
       <h1 className="titulo-tela grande">Controle Financeiro</h1>
       {aoBiometria && (
         <div className="botoes">
-          <button className="botao primario" onClick={biometria} disabled={ocupado}>Entrar com Face ID / Touch ID</button>
+          <button className="botao primario" onClick={() => void biometria()} disabled={ocupado}>Entrar com Face ID / Touch ID</button>
         </div>
       )}
       <p className="ajuda">{aoBiometria ? "Ou digite o PIN:" : "Digite o PIN para abrir."}</p>
@@ -152,6 +169,46 @@ export function Desbloquear({
           <button className="botao perigo" onClick={apagar}>Esqueci o PIN</button>
         )}
       </div>
+    </main>
+  );
+}
+
+/** Depois de entrar com o PIN: oferece ativar o Face ID / Touch ID (regra em src/core/biometria.ts). */
+export function OfertaBiometria({
+  aoAtivar, aoResponder,
+}: { aoAtivar: () => Promise<void>; aoResponder: (r: Exclude<RespostaOferta, "ativou">) => void }) {
+  const [erro, setErro] = useState<string | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+
+  async function ativar() {
+    setOcupado(true);
+    setErro(null);
+    try {
+      await aoAtivar();
+    } catch (x) {
+      setErro((x as Error).message);
+      setOcupado(false);
+    }
+  }
+
+  return (
+    <main className="boas-vindas">
+      <h1 className="titulo-tela grande">Entrar com Face ID?</h1>
+      <p className="ajuda">
+        Nas próximas vezes, o app pode abrir com <b>Face ID</b> ou <b>Touch ID</b>, sem digitar o PIN. O PIN continua
+        valendo. O iPhone vai pedir para salvar uma chave-senha do app: confirme.
+      </p>
+      {erro && <p className="aviso">{erro}</p>}
+      <div className="botoes">
+        <button className="botao primario" onClick={() => void ativar()} disabled={ocupado}>
+          {ocupado ? "Ativando…" : "Ativar Face ID / Touch ID"}
+        </button>
+        <button className="botao" onClick={() => aoResponder("agora-nao")} disabled={ocupado}>Agora não</button>
+      </div>
+      <div className="botoes" style={{ marginTop: 32 }}>
+        <button className="botao" onClick={() => aoResponder("nao-perguntar")} disabled={ocupado}>Não perguntar mais</button>
+      </div>
+      <p className="sec">Dá para ativar ou desativar depois em Parâmetros → Segurança.</p>
     </main>
   );
 }

@@ -188,7 +188,7 @@ function Seguranca() {
     setOcupado(true);
     try {
       await ativarBiometria();
-      setMsg("Pronto: na próxima abertura, toque em \"Entrar com Face ID / Touch ID\".");
+      setMsg("Pronto: na próxima abertura, o Face ID / Touch ID abre sozinho.");
     } catch (e) {
       setMsg((e as Error).message);
     } finally {
@@ -205,7 +205,7 @@ function Seguranca() {
           {temBiometria ? "Desativar Face ID / Touch ID" : "Entrar com Face ID / Touch ID"}
         </button>
       </div>
-      <p className="sec">{temBiometria ? "Ativado: na abertura, toque em \"Entrar com Face ID / Touch ID\". O PIN continua valendo." : "No iPhone, requer iOS 18 ou mais novo. O PIN continua valendo como alternativa."}</p>
+      <p className="sec">{temBiometria ? "Ativado: na abertura, o Face ID / Touch ID abre sozinho (ou toque no botão). O PIN continua valendo." : "No iPhone, requer iOS 18 ou mais novo. O PIN continua valendo como alternativa."}</p>
       <div className="botoes">
         <button className="botao" onClick={bloquear}>Bloquear agora</button>
         <button className="botao" onClick={() => { setAberto(!aberto); setMsg(null); }}>Trocar PIN</button>

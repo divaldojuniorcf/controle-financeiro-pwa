@@ -15,6 +15,8 @@ export interface EstadoUi {
   inicio: string | null;
   /** Lembretes de vencimento ativos neste aparelho (identificação junto ao servidor). */
   notificacoes: { id: string; token: string } | null;
+  /** "Não perguntar mais" na oferta de Face ID / Touch ID depois do PIN (vale só neste aparelho). */
+  naoOferecerBiometria: boolean;
 }
 
 export const UI_PADRAO: EstadoUi = {
@@ -25,6 +27,7 @@ export const UI_PADRAO: EstadoUi = {
   ultimoBackup: null,
   inicio: null,
   notificacoes: null,
+  naoOferecerBiometria: false,
 };
 
 export interface Gravado {

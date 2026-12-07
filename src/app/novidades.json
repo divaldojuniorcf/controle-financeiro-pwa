@@ -1,5 +1,13 @@
 [
   {
+    "versao": "2026-12-11",
+    "titulo": "Novidades no seu app",
+    "itens": [
+      "Face ID automático: ao abrir o app, o Face ID / Touch ID já aparece sozinho. É só tocar em \"Usar Chave-senha\" e olhar para a tela.",
+      "Ative o Face ID logo depois do PIN: se ainda não ativou, o app oferece na entrada. Toque em \"Agora não\" para decidir depois ou em \"Não perguntar mais\"."
+    ]
+  },
+  {
     "versao": "2026-12-10",
     "titulo": "Novidades no seu app",
     "itens": [

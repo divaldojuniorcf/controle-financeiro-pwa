@@ -2,7 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { contasDoEstado, type Contas } from "../core/calculo";
 import { hojeDoAparelho } from "../core/datas";
 import type { Estado } from "../core/tipos";
-import { criarPasskey, obterSegredo } from "../storage/biometria";
+import { deveOferecerBiometria, naoPerguntarDepois, type RespostaOferta } from "../core/biometria";
+import { biometriaDisponivel, criarPasskey, obterSegredo } from "../storage/biometria";
 import {
   abrirComBiometria, abrirComCodigoRecuperacao, abrirComPin, abrirEmbrulhoDeSenha, embrulhar, embrulharComSenha,
   gerarCodigoRecuperacao, kekDaBiometria, novaChaveDosDados, prepararChaves,
@@ -15,7 +16,7 @@ import {
 } from "../storage/db";
 import { AcessoBloqueado, SemConexao, TelaConvite, TelaInstalar } from "../ui/telas/Convite";
 import { TelaNovidades } from "../ui/telas/Novidades";
-import { CodigoRecuperacao, CriarPin, Desbloquear, Recuperar } from "../ui/telas/Pin";
+import { CodigoRecuperacao, CriarPin, Desbloquear, OfertaBiometria, Recuperar } from "../ui/telas/Pin";
 import { confirmarConvite, dentroDoPrazoOffline, INTERVALO_CONFIRMACAO_MS } from "./convite";
 import { versaoLiberada } from "./liberacao";
 import { novidadesNaoVistas, VERSAO_NOVIDADES, type Novidade } from "./novidades";
@@ -62,6 +63,7 @@ type Situacao =
   | { tipo: "bloqueado"; cifrado: CifradoQualquer }
   | { tipo: "recuperar"; cifrado: CifradoV2 }
   | { tipo: "codigo-recuperacao"; codigo: string; motivo: "novo" | "migracao"; depois: Pronto }
+  | { tipo: "oferta-biometria"; depois: Pronto }
   | { tipo: "convite" }
   | { tipo: "acesso-bloqueado"; cifrado: CifradoQualquer | null }
   | { tipo: "sem-conexao" }
@@ -111,8 +113,18 @@ async function verificarAcesso(): Promise<"livre" | Situacao> {
 /** Dados prontos para gravar, também enquanto a tela do código de recuperação está aberta. */
 function prontoDe(s: Situacao): Pronto | null {
   if (s.tipo === "pronto") return s;
-  if (s.tipo === "codigo-recuperacao") return s.depois;
+  if (s.tipo === "codigo-recuperacao" || s.tipo === "oferta-biometria") return s.depois;
   return null;
+}
+
+/** Depois de entrar com o PIN: oferece o Face ID / Touch ID ou segue direto para o app. */
+async function entrarOuOferecer(p: Pronto): Promise<Situacao> {
+  const oferecer = deveOferecerBiometria({
+    aparelhoSuporta: await biometriaDisponivel(),
+    ativada: !!p.cofre.chaves.biometria,
+    naoPerguntar: p.ui.naoOferecerBiometria,
+  });
+  return oferecer ? { tipo: "oferta-biometria", depois: p } : p;
 }
 
 export function ProvedorApp({ vazio, children }: { vazio: (iniciar: ContextoApp["substituirTudo"]) => ReactNode; children: ReactNode }) {
@@ -127,7 +139,8 @@ export function ProvedorApp({ vazio, children }: { vazio: (iniciar: ContextoApp[
     // Espera a última gravação e volta para a tela do PIN.
     fila.current = fila.current.then(async () => {
       const g = await lerSituacao();
-      if (g.tipo === "cifrado") setS((x) => (x.tipo === "pronto" ? { tipo: "bloqueado", cifrado: g.cifrado } : x));
+      if (g.tipo === "cifrado")
+        setS((x) => (x.tipo === "pronto" || x.tipo === "oferta-biometria" ? { tipo: "bloqueado", cifrado: g.cifrado } : x));
     });
   }, []);
 
@@ -225,7 +238,24 @@ export function ProvedorApp({ vazio, children }: { vazio: (iniciar: ContextoApp[
 
   const desativarBiometria = useCallback(() => {
     mudarChaves(({ biometria: _b, ...resto }) => resto);
-  }, [mudarChaves]);
+    // Quem desativou escolheu não usar: a oferta depois do PIN não volta.
+    alterarUi((u) => ({ ...u, naoOferecerBiometria: true }));
+  }, [mudarChaves, alterarUi]);
+
+  /** Botão "Ativar" da oferta depois do PIN (mesmo processo de Parâmetros). */
+  async function ativarNaOferta() {
+    if (s.tipo !== "oferta-biometria") return;
+    const p = s.depois;
+    const { credencial, prfSalt, segredo } = await criarPasskey();
+    const biometria = { ...(await embrulhar(await kekDaBiometria(segredo), p.cofre.bruta)), credencial, prfSalt };
+    setS({ ...p, cofre: { ...p.cofre, chaves: { ...p.cofre.chaves, biometria } } });
+  }
+
+  function responderOferta(r: RespostaOferta) {
+    if (s.tipo !== "oferta-biometria") return;
+    const p = s.depois;
+    setS({ ...p, ui: { ...p.ui, naoOferecerBiometria: naoPerguntarDepois(p.ui.naoOferecerBiometria, r) } });
+  }
 
   /** Novo formato de chaves com um código de recuperação novo: mostra o código antes de entrar. */
   async function entrarComCodigoNovo(g: Gravado, pin: string, motivo: "novo" | "migracao") {
@@ -247,7 +277,7 @@ export function ProvedorApp({ vazio, children }: { vazio: (iniciar: ContextoApp[
     const g = completarUi(valor);
     // Formato antigo: migra para o novo (com código de recuperação) na primeira abertura.
     if (!bruta) return entrarComCodigoNovo(g, pin, "migracao");
-    if (s.cifrado.versao === 2) setS({ tipo: "pronto", ...g, cofre: { bruta, chaves: s.cifrado.chaves } });
+    if (s.cifrado.versao === 2) setS(await entrarOuOferecer({ tipo: "pronto", ...g, cofre: { bruta, chaves: s.cifrado.chaves } }));
   }
 
   async function desbloquearComBiometria() {
@@ -261,7 +291,7 @@ export function ProvedorApp({ vazio, children }: { vazio: (iniciar: ContextoApp[
     if (s.tipo !== "recuperar") return;
     const { valor, bruta } = await abrirComCodigoRecuperacao<Gravado>(codigo, s.cifrado); // lança se o código estiver errado
     const pin = await embrulharComSenha(novoPin, bruta);
-    setS({ tipo: "pronto", ...completarUi(valor), cofre: { bruta, chaves: { ...s.cifrado.chaves, pin } } });
+    setS(await entrarOuOferecer({ tipo: "pronto", ...completarUi(valor), cofre: { bruta, chaves: { ...s.cifrado.chaves, pin } } }));
   }
 
   function esqueciPin() {
@@ -281,7 +311,8 @@ export function ProvedorApp({ vazio, children }: { vazio: (iniciar: ContextoApp[
   if (s.tipo === "vazio") return <>{vazio(substituirTudo)}</>;
   if (s.tipo === "criar-pin") return <CriarPin migracao={s.migracao} aoCriar={criarPin} />;
   if (s.tipo === "codigo-recuperacao")
-    return <CodigoRecuperacao codigo={s.codigo} motivo={s.motivo} aoContinuar={() => setS(s.depois)} />;
+    return <CodigoRecuperacao codigo={s.codigo} motivo={s.motivo} aoContinuar={async () => setS(await entrarOuOferecer(s.depois))} />;
+  if (s.tipo === "oferta-biometria") return <OfertaBiometria aoAtivar={ativarNaOferta} aoResponder={responderOferta} />;
   if (s.tipo === "bloqueado") {
     const v2 = s.cifrado.versao === 2;
     return (
