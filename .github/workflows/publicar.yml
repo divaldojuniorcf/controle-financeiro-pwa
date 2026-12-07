@@ -11,6 +11,7 @@ permissions:
   contents: read
   pages: write
   id-token: write
+  actions: read # a publicação lista o pacote do site enviado no passo anterior
 
 concurrency:
   group: pages
