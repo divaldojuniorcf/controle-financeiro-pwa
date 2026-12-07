@@ -56,6 +56,8 @@ const P = {
   meses: "Meses futuros gerados para contas recorrentes",
   catS: "Categoria de saída",
   catE: "Categoria de entrada",
+  cartaoVenc: "Dia de vencimento do cartão",
+  cartaoFech: "Dia de fechamento do cartão",
 };
 
 export function parametrosParaCsv(p: Parametros): string {
@@ -65,6 +67,8 @@ export function parametrosParaCsv(p: Parametros): string {
     [P.limite, numCsv(p.limiteComprometimento)],
     [P.dias, numCsv(p.diasProjecao)],
     [P.meses, numCsv(p.mesesRecorrencia)],
+    [P.cartaoVenc, numCsv(p.cartaoVencimento ?? null)],
+    [P.cartaoFech, numCsv(p.cartaoFechamento ?? null)],
     ...p.categoriasSaida.map((c) => [P.catS, c]),
     ...p.categoriasEntrada.map((c) => [P.catE, c]),
   ]);
@@ -192,6 +196,8 @@ export function importarCsv(texto: string): ResultadoCsv {
           mesesRecorrencia: lerNumero(valor(P.meses), P.meses),
           categoriasSaida: lista(P.catS),
           categoriasEntrada: lista(P.catE),
+          cartaoVencimento: lerNumero(valor(P.cartaoVenc), P.cartaoVenc),
+          cartaoFechamento: lerNumero(valor(P.cartaoFech), P.cartaoFech),
         },
       };
     }

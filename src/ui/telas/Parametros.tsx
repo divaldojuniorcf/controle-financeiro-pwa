@@ -292,6 +292,16 @@ export function Parametros() {
         valor={p.limiteComprometimento} onChange={(v) => v !== null && mudar({ limiteComprometimento: v })} />
       <CampoNumero rotulo="Dias da projeção de rendimentos" valor={p.diasProjecao} onChange={(v) => v !== null && mudar({ diasProjecao: v })} />
 
+      <Faixa cor="tabela">Cartão de crédito</Faixa>
+      <p className="ajuda">Compras no cartão (em Contas instantâneas e no Posso comprar?) entram na fatura: as feitas até o fechamento vencem no próximo vencimento; depois do fechamento, na fatura seguinte.</p>
+      <div className="linha-campos">
+        <CampoNumero rotulo="Dia do vencimento da fatura" valor={p.cartaoVencimento ?? null}
+          onChange={(v) => mudar({ cartaoVencimento: v && v >= 1 && v <= 31 ? Math.trunc(v) : null })} />
+        <CampoNumero rotulo="Dia do fechamento (opcional)" valor={p.cartaoFechamento ?? null}
+          onChange={(v) => mudar({ cartaoFechamento: v && v >= 1 && v <= 31 ? Math.trunc(v) : null })} />
+      </div>
+      <p className="sec" style={{ marginTop: -6 }}>Sem o dia do fechamento, o app considera 7 dias antes do vencimento.</p>
+
       <ListaCategorias titulo="Categorias de saída" itens={p.categoriasSaida} limite={LINHAS_CATEGORIAS_SAIDA} onChange={(l) => mudar({ categoriasSaida: l })} />
       <ListaCategorias titulo="Categorias de entrada" itens={p.categoriasEntrada} limite={LINHAS_CATEGORIAS_ENTRADA} onChange={(l) => mudar({ categoriasEntrada: l })} />
       <p className="ajuda">Obs.: 'Investimentos' = aportes (saída). 'Rendimentos de investimentos' = rendimentos no resgate (entrada). Mantenha esses nomes.</p>

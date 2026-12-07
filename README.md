@@ -98,6 +98,17 @@ importar um backup.
 - Por dentro: os dados são cifrados por uma chave sorteada, guardada cifrada pelo PIN, pelo código de recuperação
   e pelo segredo da passkey (`src/storage/cripto.ts` e `src/storage/biometria.ts`).
 
+### Contas instantâneas e Posso comprar?
+
+- **Contas instantâneas:** toque e fale (ou use o microfone do teclado) o que gastou. O app entende valor, forma de
+  pagamento e categoria (`src/core/fala.ts`), mostra para conferir e salva: à vista entra como paga (✔) em
+  Contas Pagas; no cartão, entra em aberto na fatura (dias do cartão em Parâmetros). O reconhecimento de voz é o do
+  iPhone (o áudio é processado pela Apple, como no ditado); os dados financeiros não saem do aparelho.
+- **Posso comprar?:** simula a compra nos lançamentos cadastrados (`src/core/possoComprar.ts`). Pode comprar se o
+  diagnóstico continuar "CONTAS EM CONTROLE": à vista, na data da compra; no cartão, em cada mês das parcelas (a
+  partir do mês seguinte). Se não puder, procura a primeira data possível no próximo ano. Contas vencidas em aberto
+  impedem qualquer data até serem pagas.
+
 ## 4. Backup
 
 Os dados existem só no iPhone. Se o app for apagado, eles se perdem. Faça backup.

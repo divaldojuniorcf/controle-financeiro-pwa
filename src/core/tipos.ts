@@ -15,6 +15,8 @@ export interface Lancamento {
   categoria: string;
   valor: number | null;
   recorrente: string; // "" | "Mensal"
+  /** Como foi pago (contas instantâneas). */
+  formaPagamento?: "dinheiro" | "pix" | "debito" | "cartao";
   /** Pix copia e cola ou linha digitável/código de barras do boleto (só para saídas; não existe na planilha). */
   codigoPagamento?: string;
 }
@@ -49,6 +51,10 @@ export interface Parametros {
   mesesRecorrencia: number | null;
   categoriasSaida: string[];
   categoriasEntrada: string[];
+  /** Dia de vencimento da fatura do cartão (compras no cartão entram nela). */
+  cartaoVencimento?: number | null;
+  /** Dia de fechamento da fatura; vazio = 7 dias antes do vencimento. */
+  cartaoFechamento?: number | null;
 }
 
 export interface Estado {

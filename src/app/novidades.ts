@@ -10,6 +10,16 @@ export interface Novidade {
 
 export const NOVIDADES: Novidade[] = [
   {
+    versao: "2026-12-10",
+    titulo: "Contas instantâneas e Posso comprar?",
+    itens: [
+      "Contas instantâneas: fale o que gastou (ex.: \"abasteci 50 reais no dinheiro, categoria transporte\"), confira e salve. À vista entra direto em Contas Pagas; no cartão, entra na fatura.",
+      "Posso comprar?: informe o produto, o valor e como vai pagar. O app simula nas suas contas e responde se pode comprar ou a partir de quando poderá.",
+      "Cartão de crédito: informe em Parâmetros o dia do vencimento e do fechamento da fatura.",
+      "A barra de abas agora desliza para o lado para mostrar todas as telas.",
+    ],
+  },
+  {
     versao: "2026-12-09",
     titulo: "Recuperar o PIN, Face ID e parcelas",
     itens: [

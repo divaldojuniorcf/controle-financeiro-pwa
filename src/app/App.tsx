@@ -4,21 +4,25 @@ import { registrarSituacao, sincronizarLembretes } from "./notificacoes";
 import { BoasVindas } from "../ui/telas/BoasVindas";
 import { Contas } from "../ui/telas/Contas";
 import { Dashboard } from "../ui/telas/Dashboard";
+import { Instantaneas } from "../ui/telas/Instantaneas";
 import { Investimentos } from "../ui/telas/Investimentos";
 import { Lancamentos } from "../ui/telas/Lancamentos";
 import { PagasRecebidas } from "../ui/telas/PagasRecebidas";
+import { PossoComprar } from "../ui/telas/PossoComprar";
 import { Parametros } from "../ui/telas/Parametros";
 import { diasSemBackup, precisaAvisarBackup } from "../core/backup";
 import { ProvedorApp, useApp } from "./estado";
 import { exportarJson } from "./transferencia";
 
-type Aba = "dashboard" | "pagar" | "receber" | "pagas" | "lancamentos" | "investimentos" | "parametros";
+type Aba = "dashboard" | "pagar" | "receber" | "instantaneas" | "possocomprar" | "pagas" | "lancamentos" | "investimentos" | "parametros";
 
 const s = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 const ICONES: Record<Aba, ReactNode> = {
   dashboard: <svg viewBox="0 0 24 24" {...s}><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg>,
   pagar: <svg viewBox="0 0 24 24" {...s}><path d="M12 4v14M6 12l6 6 6-6" /></svg>,
   receber: <svg viewBox="0 0 24 24" {...s}><path d="M12 20V6M6 12l6-6 6 6" /></svg>,
+  instantaneas: <svg viewBox="0 0 24 24" {...s}><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>,
+  possocomprar: <svg viewBox="0 0 24 24" {...s}><path d="M3 4h2l2.4 11h10.2L20 8H6.2" /><circle cx="9" cy="19" r="1.5" /><circle cx="17" cy="19" r="1.5" /></svg>,
   pagas: <svg viewBox="0 0 24 24" {...s}><path d="M4 12l5 5L20 6" /></svg>,
   lancamentos: <svg viewBox="0 0 24 24" {...s}><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" /></svg>,
   investimentos: <svg viewBox="0 0 24 24" {...s}><path d="M3 17l6-6 4 4 8-8M15 7h6v6" /></svg>,
@@ -29,6 +33,8 @@ const ABAS: { id: Aba; rotulo: string; curto: string }[] = [
   { id: "dashboard", rotulo: "Dashboard", curto: "Dashboard" },
   { id: "pagar", rotulo: "Pagar", curto: "Pagar" },
   { id: "receber", rotulo: "Receber", curto: "Receber" },
+  { id: "instantaneas", rotulo: "Contas instantâneas", curto: "Instantâneas" },
+  { id: "possocomprar", rotulo: "Posso comprar?", curto: "Posso comprar?" },
   { id: "pagas", rotulo: "Pagas/Recebidas", curto: "Pagas/Rec." },
   { id: "lancamentos", rotulo: "Lançamentos", curto: "Lançam." },
   { id: "investimentos", rotulo: "Investimentos", curto: "Investim." },
@@ -97,6 +103,8 @@ function Telas() {
       {aba === "dashboard" && <Dashboard />}
       {aba === "pagar" && <Contas key="pagar" tipo="Pagar" />}
       {aba === "receber" && <Contas key="receber" tipo="Receber" />}
+      {aba === "instantaneas" && <Instantaneas />}
+      {aba === "possocomprar" && <PossoComprar />}
       {aba === "pagas" && <PagasRecebidas />}
       {aba === "lancamentos" && <Lancamentos />}
       {aba === "investimentos" && <Investimentos />}

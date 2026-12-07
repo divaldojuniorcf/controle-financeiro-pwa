@@ -191,3 +191,13 @@ textarea.codigo {
 /* Passo a passo de instalação */
 .passos { padding-left: 22px; line-height: 1.5; margin: 8px 0 12px; }
 .passos li { margin-bottom: 8px; }
+
+/* Barra de abas rolável (9 abas): desliza para o lado */
+.nav { display: flex; overflow-x: auto; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.nav::-webkit-scrollbar { display: none; }
+.nav button { flex: 0 0 auto; min-width: 74px; padding: 4px 6px; scroll-snap-align: start; white-space: nowrap; }
+
+/* Microfone das contas instantâneas */
+.botao.microfone { min-height: 64px; font-size: 18px; border-radius: 32px; background: var(--cab-tabela); color: #fff; }
+.botao.microfone.ouvindo { background: var(--negativo); border-color: var(--negativo); animation: pulsar 1.2s ease-in-out infinite; }
+@keyframes pulsar { 50% { opacity: .75; } }

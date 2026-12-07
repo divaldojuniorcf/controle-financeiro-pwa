@@ -44,6 +44,9 @@ function numero(v: unknown, campo: string): number | null {
 }
 
 const texto = (v: unknown) => (v === null || v === undefined ? "" : String(v));
+const FORMAS = ["dinheiro", "pix", "debito", "cartao"];
+/** Dia do mês (1 a 31) ou null. */
+const dia = (v: unknown) => (typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= 31 ? v : null);
 
 /** Lê e valida um dados.json. Lança Error com mensagem em pt-BR se algo estiver errado. */
 export function importarDados(json: unknown, novoId: () => string): { estado: Estado; dataAnalise: string | null } {
@@ -66,6 +69,7 @@ export function importarDados(json: unknown, novoId: () => string): { estado: Es
       valor: numero(l.valor, `${c}, Valor`),
       recorrente: texto(l.recorrente),
       ...(texto(l.codigoPagamento).trim() ? { codigoPagamento: texto(l.codigoPagamento).trim() } : {}),
+      ...(FORMAS.includes(l.formaPagamento as never) ? { formaPagamento: l.formaPagamento } : {}),
     };
   });
 
@@ -103,6 +107,8 @@ export function importarDados(json: unknown, novoId: () => string): { estado: Es
     mesesRecorrencia: numero(p.mesesRecorrencia, "Meses futuros"),
     categoriasSaida: Array.isArray(p.categoriasSaida) ? p.categoriasSaida.map(texto) : PARAMETROS_PADRAO.categoriasSaida,
     categoriasEntrada: Array.isArray(p.categoriasEntrada) ? p.categoriasEntrada.map(texto) : PARAMETROS_PADRAO.categoriasEntrada,
+    cartaoVencimento: dia(p.cartaoVencimento),
+    cartaoFechamento: dia(p.cartaoFechamento),
   };
 
   return {
