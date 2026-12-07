@@ -17,6 +17,7 @@ import { AcessoBloqueado, SemConexao, TelaConvite, TelaInstalar } from "../ui/te
 import { TelaNovidades } from "../ui/telas/Novidades";
 import { CodigoRecuperacao, CriarPin, Desbloquear, Recuperar } from "../ui/telas/Pin";
 import { confirmarConvite, dentroDoPrazoOffline, INTERVALO_CONFIRMACAO_MS } from "./convite";
+import { versaoLiberada } from "./liberacao";
 import { novidadesNaoVistas, VERSAO_NOVIDADES, type Novidade } from "./novidades";
 import { ehIOS, emModoApp } from "./plataforma";
 
@@ -77,7 +78,7 @@ async function situacaoDosDados(): Promise<Situacao> {
 }
 
 /**
- * Depois do convite: mostra as novidades ainda não vistas (antes do PIN) e segue para os dados.
+ * Depois do convite: mostra as novidades liberadas pelo dono e ainda não vistas (antes do PIN) e segue para os dados.
  * Aparelho sem dados é instalação nova: nada a mostrar, tudo conta como visto.
  */
 async function aposAcesso(): Promise<Situacao> {
@@ -86,7 +87,7 @@ async function aposAcesso(): Promise<Situacao> {
     await salvarNovidadeVista(VERSAO_NOVIDADES);
     return depois;
   }
-  const lista = novidadesNaoVistas(await lerNovidadeVista());
+  const lista = novidadesNaoVistas(await lerNovidadeVista(), await versaoLiberada());
   return lista.length ? { tipo: "novidades", lista, depois } : depois;
 }
 
@@ -300,7 +301,7 @@ export function ProvedorApp({ vazio, children }: { vazio: (iniciar: ContextoApp[
     return <TelaConvite aoUsar={async (c: ConviteLocal) => { await salvarConviteLocal(c); setS(await aposAcesso()); }} />;
   if (s.tipo === "acesso-bloqueado") return <AcessoBloqueado cifrado={s.cifrado} />;
   if (s.tipo === "novidades")
-    return <TelaNovidades novidades={s.lista} aoFechar={async () => { await salvarNovidadeVista(VERSAO_NOVIDADES); setS(s.depois); }} />;
+    return <TelaNovidades novidades={s.lista} aoFechar={async () => { await salvarNovidadeVista(s.lista[0]!.versao); setS(s.depois); }} />;
   if (s.tipo === "sem-conexao") return <SemConexao aoTentar={() => { setS({ tipo: "carregando" }); void abrir(); }} />;
   return (
     <Ctx.Provider

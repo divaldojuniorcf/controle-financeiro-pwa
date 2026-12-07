@@ -6,15 +6,20 @@ const lista: Novidade[] = [
   { versao: "2027-02-01", titulo: "B", itens: ["b"] },
   { versao: "2027-01-01", titulo: "A", itens: ["a"] },
 ];
+const t = (vista: string | null, liberada: string | null) => novidadesNaoVistas(vista, liberada, lista).map((n) => n.titulo);
 
 describe("Novidades", () => {
-  it("mostra só o que ainda não foi visto", () => {
-    expect(novidadesNaoVistas("2027-02-01", lista).map((n) => n.titulo)).toEqual(["C"]);
-    expect(novidadesNaoVistas("2027-01-01", lista).map((n) => n.titulo)).toEqual(["C", "B"]);
-    expect(novidadesNaoVistas("2027-03-01", lista)).toEqual([]);
+  it("só aparecem depois de liberadas pelo dono", () => {
+    expect(t("2027-01-01", null)).toEqual([]);
+    expect(t("2027-01-01", "2027-02-01")).toEqual(["B"]); // C ainda não liberada
+    expect(t("2027-01-01", "2027-03-01")).toEqual(["C", "B"]);
   });
-  it("aparelho que nunca viu: só a mais recente", () => {
-    expect(novidadesNaoVistas(null, lista).map((n) => n.titulo)).toEqual(["C"]);
+  it("não repete o que já foi visto", () => {
+    expect(t("2027-03-01", "2027-03-01")).toEqual([]);
+    expect(t("2027-02-01", "2027-03-01")).toEqual(["C"]);
+  });
+  it("aparelho que nunca viu: só a mais recente liberada", () => {
+    expect(t(null, "2027-02-01")).toEqual(["B"]);
   });
   it("lista do app em ordem, da mais recente para a mais antiga, sem versão repetida", () => {
     const v = NOVIDADES.map((n) => n.versao);

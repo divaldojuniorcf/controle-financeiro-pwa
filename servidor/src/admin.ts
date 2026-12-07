@@ -53,9 +53,12 @@ export function paginaAdmin(urlApp: string): string {
     <div class="linha"><input id="nome" maxlength="60" placeholder="Nome do convite (ex.: amigo-joão)"><button class="prim" id="btCriar">Criar convite</button></div>
     <div id="lista"></div>
     <div class="convite">
-      <div class="nome">Aviso de atualização</div>
-      <p class="ajuda">Envia a notificação "Novas atualizações no seu app" para os aparelhos com lembretes ativos. Ao abrir o app, cada pessoa vê a tela de novidades.</p>
-      <div class="linha"><input id="corpoAviso" maxlength="140" placeholder="Texto (opcional): Toque para ver o que mudou."><button class="prim" id="btAvisar">Enviar aviso</button></div>
+      <div class="topo"><span class="nome">Novidades do app</span><span id="sitNov" class="sit livre">…</span></div>
+      <p class="ajuda">A tela "Novidades no seu app" só aparece para as pessoas depois que você liberar. Libere quando a versão estiver pronta.</p>
+      <div id="novidades" class="det">Carregando…</div>
+      <label class="linha" style="align-items:center"><input type="checkbox" id="notificar" style="width:22px;min-height:22px;flex:none"> <span>Enviar também a notificação "Novas atualizações no seu app"</span></label>
+      <div class="linha"><input id="corpoAviso" maxlength="140" placeholder="Texto da notificação (opcional): Toque para ver o que mudou."></div>
+      <div class="linha"><button class="prim" id="btLiberar">Liberar novidades</button><button id="btAvisar">Enviar só a notificação</button></div>
     </div>
     <div class="linha"><button id="btSair">Sair</button></div>
   </section>
@@ -94,7 +97,24 @@ export function paginaAdmin(urlApp: string): string {
     }).join("") : '<p class="ajuda">Nenhum convite ainda.</p>';
   }
 
-  async function carregar() { render((await api("GET", "/convites")).convites); }
+  let novidadesPublicadas = null;
+  async function carregarNovidades() {
+    const { publicada, liberada, aparelhos } = await api("GET", "/novidades");
+    novidadesPublicadas = publicada;
+    const sit = $("sitNov");
+    if (!publicada) {
+      $("novidades").textContent = "Não consegui ler as novidades da versão publicada do app.";
+      sit.textContent = "—"; sit.className = "sit livre"; $("btLiberar").disabled = true; return;
+    }
+    const ja = liberada && liberada >= publicada.versao;
+    sit.textContent = ja ? "Liberada" : "Não liberada"; sit.className = "sit " + (ja ? "uso" : "livre");
+    $("btLiberar").disabled = !!ja;
+    $("btLiberar").textContent = ja ? "Já liberada" : "Liberar novidades";
+    $("novidades").innerHTML = '<b>' + esc(publicada.titulo) + '</b> (versão ' + esc(publicada.versao.split("-").reverse().join("/")) + ')<ul style="margin:6px 0;padding-left:18px">' +
+      publicada.itens.map((i) => '<li>' + esc(i) + '</li>').join("") + '</ul>' +
+      'Notificação chega para ' + aparelhos + ' aparelho(s) com lembretes ativos.';
+  }
+  async function carregar() { render((await api("GET", "/convites")).convites); carregarNovidades().catch(() => { $("novidades").textContent = "Não consegui carregar as novidades."; }); }
 
   async function entrar() {
     senha = $("senha").value || senha;
@@ -112,6 +132,17 @@ export function paginaAdmin(urlApp: string): string {
     try {
       const { convite } = await api("POST", "/convites", { nome: $("nome").value });
       $("nome").value = ""; await carregar(); aviso("Convite " + fmt(convite.codigo) + " criado.");
+    } catch (e) { aviso(e.message); }
+  };
+  $("btLiberar").onclick = async () => {
+    if (!novidadesPublicadas) return;
+    const notificar = $("notificar").checked;
+    if (!confirm("Liberar a tela de novidades para todas as pessoas" + (notificar ? " e enviar a notificação" : "") + "?")) return;
+    try {
+      const { enviados } = await api("POST", "/novidades/liberar", { versao: novidadesPublicadas.versao, notificar, corpo: $("corpoAviso").value });
+      aviso("Novidades liberadas" + (enviados !== null ? " e notificação enviada para " + enviados + " aparelho(s)." : "."));
+      $("corpoAviso").value = ""; $("notificar").checked = false;
+      await carregarNovidades();
     } catch (e) { aviso(e.message); }
   };
   $("btAvisar").onclick = async () => {

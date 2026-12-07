@@ -144,6 +144,17 @@ export async function salvarNovidadeVista(versao: string): Promise<void> {
   await (await db()).put(LOJA, versao, CHAVE_NOVIDADE);
 }
 
+/** Última versão das novidades liberada pelo dono (para quando estiver sem internet). */
+const CHAVE_LIBERADA = "novidadesLiberadas";
+
+export async function lerNovidadesLiberadas(): Promise<string | null> {
+  return ((await (await db()).get(LOJA, CHAVE_LIBERADA)) as string | null | undefined) ?? null;
+}
+
+export async function salvarNovidadesLiberadas(versao: string | null): Promise<void> {
+  await (await db()).put(LOJA, versao, CHAVE_LIBERADA);
+}
+
 /** Pede ao navegador para não apagar os dados por falta de espaço. */
 export async function pedirArmazenamentoPersistente(): Promise<void> {
   try {

@@ -1,5 +1,6 @@
 import basicSsl from "@vitejs/plugin-basic-ssl";
 import react from "@vitejs/plugin-react";
+import { readFileSync } from "node:fs";
 import { defineConfig, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
@@ -14,6 +15,14 @@ const bloquear: Middleware = (req, res, next) => {
   }
   next();
 };
+/** Publica a lista de novidades (src/app/novidades.json) para a página /admin mostrar o que será liberado. */
+const publicarNovidades = (): Plugin => ({
+  name: "publicar-novidades",
+  generateBundle() {
+    this.emitFile({ type: "asset", fileName: "novidades.json", source: readFileSync("src/app/novidades.json", "utf8") });
+  },
+});
+
 const bloquearDadosPessoais = (): Plugin => ({
   name: "bloquear-dados-pessoais",
   configureServer: (server) => void server.middlewares.use(bloquear),
@@ -27,6 +36,7 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     ...(mode === "iphone" ? [basicSsl()] : []),
     bloquearDadosPessoais(),
+    publicarNovidades(),
     react(),
     VitePWA({
       registerType: "autoUpdate",

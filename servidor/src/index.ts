@@ -47,6 +47,22 @@ async function mesmaSenha(a: string, b: string): Promise<boolean> {
   return dif === 0 && !!b;
 }
 
+/** Versão das novidades liberada pelo dono: o app só mostra a tela "Novidades" até ela. */
+const CHAVE_LIBERADA = "novidades:liberada";
+
+/** Aviso de atualização: guarda o texto e manda um push vazio a cada aparelho com lembretes. */
+async function enviarAviso(env: Env, texto: unknown): Promise<number> {
+  await env.DISPOSITIVOS.put(CHAVE_AVISO, JSON.stringify(novoAviso(texto)));
+  let enviados = 0;
+  for (const chave of await chavesDeAparelhos(env)) {
+    const bruto = await env.DISPOSITIVOS.get(chave);
+    if (!bruto) continue;
+    if (await enviarPush(JSON.parse(bruto) as Dispositivo, env)) enviados++;
+    else await env.DISPOSITIVOS.delete(chave);
+  }
+  return enviados;
+}
+
 /** Chaves dos aparelhos com lembretes ativos. */
 async function chavesDeAparelhos(env: Env): Promise<string[]> {
   const chaves: string[] = [];
@@ -110,18 +126,26 @@ async function admin(req: Request, env: Env, caminho: string): Promise<Response>
     return json({ aparelhos: (await chavesDeAparelhos(env)).length }, 200, seguro);
   }
   if (caminho === "/admin/api/avisos" && req.method === "POST") {
-    // Aviso de atualização: guarda o texto e manda um push vazio a cada aparelho com lembretes.
     const corpo = (await req.json().catch(() => ({}))) as { corpo?: unknown };
-    const aviso = novoAviso(corpo.corpo);
-    await env.DISPOSITIVOS.put(CHAVE_AVISO, JSON.stringify(aviso));
-    let enviados = 0;
-    for (const chave of await chavesDeAparelhos(env)) {
-      const bruto = await env.DISPOSITIVOS.get(chave);
-      if (!bruto) continue;
-      if (await enviarPush(JSON.parse(bruto) as Dispositivo, env)) enviados++;
-      else await env.DISPOSITIVOS.delete(chave);
+    return json({ enviados: await enviarAviso(env, corpo.corpo) }, 200, seguro);
+  }
+  if (caminho === "/admin/api/novidades" && req.method === "GET") {
+    // Novidades da versão publicada do app (novidades.json no site) e a versão já liberada.
+    let publicada: unknown = null;
+    try {
+      const r = await fetch(new URL("novidades.json", env.ASSUNTO).href, { cf: { cacheTtl: 0 } } as RequestInit);
+      if (r.ok) publicada = ((await r.json()) as unknown[])[0] ?? null;
+    } catch {
+      /* site fora do ar: a página mostra o aviso */
     }
-    return json({ enviados }, 200, seguro);
+    return json({ publicada, liberada: await env.DISPOSITIVOS.get(CHAVE_LIBERADA), aparelhos: (await chavesDeAparelhos(env)).length }, 200, seguro);
+  }
+  if (caminho === "/admin/api/novidades/liberar" && req.method === "POST") {
+    const corpo = (await req.json().catch(() => ({}))) as { versao?: unknown; notificar?: unknown; corpo?: unknown };
+    if (typeof corpo.versao !== "string" || !/^d{4}-d{2}-d{2}$/.test(corpo.versao)) return json({ erro: "versão inválida" }, 400, seguro);
+    await env.DISPOSITIVOS.put(CHAVE_LIBERADA, corpo.versao);
+    const enviados = corpo.notificar === true ? await enviarAviso(env, corpo.corpo) : null;
+    return json({ ok: true, enviados }, 200, seguro);
   }
   const m = /^\/admin\/api\/convites\/([A-Z0-9]+)\/(bloquear|desbloquear|liberar|excluir)$/.exec(caminho);
   if (m && req.method === "POST") {
@@ -150,6 +174,11 @@ export default {
     if (caminho === "/convites/verificar" && req.method === "POST") {
       const corpo = (await req.json().catch(() => ({}))) as CredencialConvite;
       return json({ situacao: await conviteValido(env, corpo) }, 200, h);
+    }
+
+    // ---------- novidades liberadas (lido pelo app ao abrir) ----------
+    if (caminho === "/novidades/liberada" && req.method === "GET") {
+      return json({ versao: await env.DISPOSITIVOS.get(CHAVE_LIBERADA) }, 200, { ...h, "Cache-Control": "no-store" });
     }
 
     // ---------- aviso de atualização (lido pelo service worker ao receber um push) ----------

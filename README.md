@@ -172,9 +172,10 @@ Para trocar a senha de administração: `npx wrangler secret put ADMIN_SENHA` na
 
 ### Novidades e aviso de atualização
 
-- **Tela de novidades:** na primeira abertura depois de uma atualização, o app mostra "Novidades no seu app"
-  (antes do PIN). O texto fica em `src/app/novidades.ts`: para uma atualização que valha mostrar, acrescente
-  uma entrada no topo com uma versão nova (data `aaaa-mm-dd`). Instalações novas não veem a tela.
+- **Tela de novidades:** aparece (antes do PIN) na primeira abertura depois que o dono **libera** a versão na página
+  `/admin`, em **Novidades do app → Liberar novidades**. Antes disso, mesmo com a versão nova instalada, não aparece.
+  O texto fica em `src/app/novidades.json` (publicado como `novidades.json`): acrescente uma entrada no topo com uma
+  versão nova (data `aaaa-mm-dd`). Instalações novas não veem a tela.
 - **Notificação:** na página `/admin`, em **Aviso de atualização**, toque em **Enviar aviso**. Os aparelhos com
   lembretes ativos recebem "Novas atualizações no seu app" (o aviso vale por 24 h). Publique a atualização
   antes de avisar.
