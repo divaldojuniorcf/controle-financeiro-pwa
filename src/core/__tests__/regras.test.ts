@@ -1,14 +1,14 @@
 // Regras da seção 4 e 5 com dados pequenos, independentes do dados.json.
 import { describe, expect, it } from "vitest";
 import { alternarBaixas } from "../baixas";
-import { aplicarRecorrencia, contasDoEstado } from "../calculo";
+import { contasDoEstado } from "../calculo";
 import { cardsDeContas, listaDeContas, marcasPorDia, pesquisarItens, tituloDaLista } from "../contas";
 import { importarCsv, lancamentosParaCsv } from "../csv";
 import { calcularDashboard, classificar } from "../dashboard";
 import { date, edate, eomonth, formatarData, isoParaSerial, serialParaIso } from "../datas";
 import { PARAMETROS_PADRAO } from "../importacao";
 import { fixo, moedaCard, textoExcel } from "../numeros";
-import { gerarRecorrentes } from "../recorrencia";
+import { gerarParcelas, semMarcaDeParcela } from "../recorrencia";
 import type { Estado, Lancamento } from "../tipos";
 
 let seq = 0;
@@ -134,94 +134,48 @@ describe("Baixa ✔ e desfazer (4.4, 4.5, 4.6)", () => {
   });
 });
 
-describe("Recorrência mensal (4.9)", () => {
-  const hoje = isoParaSerial("2026-11-17");
+describe("Parcelas (recorrência escolhida ao lançar)", () => {
+  const base = (p: Partial<Lancamento> = {}) => {
+    const { id: _id, ...l } = lanc({ descricao: "Geladeira", vencimento: "2027-01-31", dataEntrada: "2027-01-10", valor: 300, recorrente: "Mensal", ...p });
+    return l;
+  };
 
-  it("gera até o fim do mês de Hoje + N meses e não duplica", () => {
-    const base = [lanc({ descricao: "Aluguel", vencimento: "2026-11-10", dataEntrada: "2026-11-01", recorrente: "Mensal" })];
-    const novas = gerarRecorrentes(base, hoje, 3, id);
-    expect(novas.map((l) => [l.vencimento, l.dataEntrada, l.recorrente])).toEqual([
-      ["2026-12-10", "2026-12-01", "Mensal"],
-      ["2027-01-10", "2027-01-01", "Mensal"],
-      ["2027-02-10", "2027-02-01", "Mensal"],
+  it("cria todas as parcelas na hora, com (1/N) no nome e vencimento mês a mês (fim de mês ajustado)", () => {
+    const p = gerarParcelas(base(), 4, id);
+    expect(p.map((x) => [x.descricao, x.vencimento, x.dataEntrada, x.valor, x.recorrente])).toEqual([
+      ["Geladeira (1/4)", "2027-01-31", "2027-01-10", 300, "Mensal"],
+      ["Geladeira (2/4)", "2027-02-28", "2027-02-10", 300, "Mensal"],
+      ["Geladeira (3/4)", "2027-03-31", "2027-03-10", 300, "Mensal"],
+      ["Geladeira (4/4)", "2027-04-30", "2027-04-10", 300, "Mensal"],
     ]);
-    expect(gerarRecorrentes([...base, ...novas], hoje, 3, id)).toEqual([]);
+    expect(new Set(p.map((x) => x.id)).size).toBe(4);
   });
 
-  it("vale a última ocorrência; sem 'Mensal' nela, não gera", () => {
-    const l = [
-      lanc({ descricao: "Luz", vencimento: "2026-10-10", recorrente: "Mensal" }),
-      lanc({ descricao: " luz ", vencimento: "2026-11-10", recorrente: "" }),
-    ];
-    expect(gerarRecorrentes(l, hoje, 3, id)).toEqual([]);
+  it("1 vez = lançamento único, sem número no nome; limites de 1 a 120", () => {
+    expect(gerarParcelas(base(), 1, id).map((x) => [x.descricao, x.recorrente])).toEqual([["Geladeira", ""]]);
+    expect(() => gerarParcelas(base(), 0, id)).toThrow();
+    expect(() => gerarParcelas(base(), 121, id)).toThrow();
   });
 
-  it("valor novo na última linha vale para as próximas cópias", () => {
-    const l = [
-      lanc({ descricao: "Net", vencimento: "2026-10-10", valor: 100 }),
-      lanc({ descricao: "Net", vencimento: "2026-11-10", valor: 130, recorrente: "Mensal" }),
-    ];
-    expect(gerarRecorrentes(l, hoje, 1, id).map((x) => x.valor)).toEqual([130]);
+  it("duplicar uma parcela: o nome volta sem o número", () => {
+    expect(semMarcaDeParcela("Geladeira (3/10)")).toBe("Geladeira");
+    expect(gerarParcelas(base({ descricao: "Geladeira (3/10)" }), 2, id).map((x) => x.descricao)).toEqual(["Geladeira (1/2)", "Geladeira (2/2)"]);
   });
 
-  it("recupera meses em atraso, no máximo 36 por execução", () => {
-    const l = [lanc({ descricao: "Velha", vencimento: "2020-01-15", recorrente: "Mensal" })];
-    const novas = gerarRecorrentes(l, hoje, 3, id);
-    expect(novas).toHaveLength(36);
-    expect(novas[35]!.vencimento).toBe("2023-01-15");
+  it("Pix se repete em todas; código de barras do boleto fica só na primeira", () => {
+    const pix = "00020126580014br.gov.bcb.pix0136123e4567-e12b-12d1-a456-4266554400005204000053039865802BR5913Fulano de Tal6008BRASILIA62070503***63041D3D";
+    expect(gerarParcelas(base({ codigoPagamento: pix }), 3, id).map((x) => x.codigoPagamento)).toEqual([pix, pix, pix]);
+    const linha = "23793381286000000000400000000406184340000006990";
+    for (const codigo of [linha, "2".repeat(44), "8".repeat(48)]) {
+      const p = gerarParcelas(base({ codigoPagamento: codigo }), 2, id);
+      expect(p[0]!.codigoPagamento).toBe(codigo);
+      expect(p[1]).not.toHaveProperty("codigoPagamento");
+    }
   });
 
-  it("fim de mês segue o EDATE a partir da última ocorrência", () => {
-    const l = [lanc({ descricao: "Fim", vencimento: "2026-10-31", recorrente: "Mensal" })];
-    expect(gerarRecorrentes(l, hoje, 3, id).map((x) => x.vencimento)).toEqual([
-      "2026-11-30", "2026-12-31", "2027-01-31", "2027-02-28",
-    ]);
-  });
-
-  it("Data de entrada vazia vira o novo vencimento; meses vazio vale 1", () => {
-    const l = [lanc({ descricao: "Y", vencimento: "2026-11-05", recorrente: "Mensal" })];
-    const novas = gerarRecorrentes(l, hoje, null, id);
-    expect(novas.map((x) => [x.vencimento, x.dataEntrada])).toEqual([["2026-12-05", "2026-12-05"]]);
-  });
-});
-
-describe("Critério de aceite 4: recorrência ao abrir o app", () => {
-  it("marcar 'Mensal', abrir em outra data (Hoje) e conferir as novas linhas, sem duplicar", () => {
-    let e = estado([
-      lanc({ descricao: "Internet", vencimento: "2026-10-15", valor: 120 }),
-      lanc({ descricao: "Internet", vencimento: "2026-11-15", valor: 120 }),
-    ]);
-    // Abrir o app sem nenhuma conta "Mensal": nada muda.
-    expect(aplicarRecorrencia(e, id).geradas).toBe(0);
-
-    // Marcar "Mensal" na última linha: gera até fev/2027 (Hoje 17/11/2026 + 3 meses).
-    e.lancamentos[1] = { ...e.lancamentos[1]!, recorrente: "Mensal" };
-    let r = aplicarRecorrencia(e, id);
-    expect(r.geradas).toBe(3);
-    e = r.estado;
-    expect(e.lancamentos.map((l) => l.vencimento)).toEqual([
-      "2026-10-15", "2026-11-15", "2026-12-15", "2027-01-15", "2027-02-15",
-    ]);
-
-    // Abrir de novo no mesmo dia: não duplica.
-    expect(aplicarRecorrencia(e, id).geradas).toBe(0);
-
-    // Abrir em outra data (Hoje = 10/01/2027): gera só março e abril.
-    e = { ...e, parametros: { ...e.parametros, hojeFixo: "2027-01-10" } };
-    r = aplicarRecorrencia(e, id);
-    expect(r.estado.lancamentos.slice(5).map((l) => l.vencimento)).toEqual(["2027-03-15", "2027-04-15"]);
-    expect(aplicarRecorrencia(r.estado, id).geradas).toBe(0);
-
-    // As cópias aparecem em Contas a Pagar.
-    expect(contasDoEstado(r.estado).pagar.filter((i) => i.descricao === "Internet")).toHaveLength(7);
-  });
-
-  it("para encerrar, limpar Recorrente na última linha", () => {
-    const e = estado([lanc({ descricao: "Academia", vencimento: "2026-11-05", recorrente: "Mensal" })]);
-    const r = aplicarRecorrencia(e, id);
-    const ultima = r.estado.lancamentos.length - 1;
-    r.estado.lancamentos[ultima] = { ...r.estado.lancamentos[ultima]!, recorrente: "" };
-    expect(aplicarRecorrencia({ ...r.estado, parametros: { ...r.estado.parametros, hojeFixo: "2027-12-01" } }, id).geradas).toBe(0);
+  it("parcelas aparecem em Contas a Pagar", () => {
+    const c = contasDoEstado(estado(gerarParcelas(base(), 3, id)));
+    expect(c.pagar.map((i) => i.descricao)).toEqual(["Geladeira (1/3)", "Geladeira (2/3)", "Geladeira (3/3)"]);
   });
 });
 
@@ -270,24 +224,9 @@ describe("Melhorias: calendário e código de pagamento", () => {
     expect(m.has(isoParaSerial("2026-11-11"))).toBe(false);
   });
 
-  it("código de pagamento chega em Contas a Pagar e não é copiado pela recorrência", () => {
-    const l = lanc({ descricao: "Luz", vencimento: "2026-11-25", recorrente: "Mensal", codigoPagamento: "8".repeat(48) });
+  it("código de pagamento chega em Contas a Pagar", () => {
+    const l = lanc({ descricao: "Luz", vencimento: "2026-11-25", codigoPagamento: "8".repeat(48) });
     expect(contasDoEstado(estado([l])).pagar[0]!.codigoPagamento).toBe("8".repeat(48));
-    const novas = gerarRecorrentes([l], isoParaSerial("2026-11-17"), 1, id);
-    expect(novas).toHaveLength(1);
-    expect(novas[0]).not.toHaveProperty("codigoPagamento");
-  });
-
-  it("recorrência repete o Pix nos próximos meses, mas não a linha digitável nem o código de barras", () => {
-    const hoje = isoParaSerial("2026-11-17");
-    const pix = "00020126580014br.gov.bcb.pix0136123e4567-e12b-12d1-a456-4266554400005204000053039865802BR5913Fulano de Tal6008BRASILIA62070503***63041D3D";
-    const comPix = gerarRecorrentes([lanc({ descricao: "Aluguel", vencimento: "2026-11-10", recorrente: "Mensal", codigoPagamento: pix })], hoje, 3, id);
-    expect(comPix.map((x) => x.codigoPagamento)).toEqual([pix, pix, pix]);
-    const linha = "23793381286000000000400000000406184340000006990";
-    for (const codigo of [linha, "2".repeat(44), "8".repeat(48)]) {
-      const copias = gerarRecorrentes([lanc({ descricao: "Boleto", vencimento: "2026-11-10", recorrente: "Mensal", codigoPagamento: codigo })], hoje, 1, id);
-      expect(copias[0]).not.toHaveProperty("codigoPagamento");
-    }
   });
 
   it("CSV de Lançamentos guarda o código como texto e aceita o formato antigo", () => {

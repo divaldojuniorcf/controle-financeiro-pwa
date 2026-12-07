@@ -10,6 +10,16 @@ export interface Novidade {
 
 export const NOVIDADES: Novidade[] = [
   {
+    versao: "2026-12-09",
+    titulo: "Recuperar o PIN, Face ID e parcelas",
+    itens: [
+      "Esqueceu o PIN? Agora há um código de recuperação: guarde-o quando ele aparecer e use em \"Esqueci o PIN\" para criar um PIN novo sem perder os dados.",
+      "Face ID / Touch ID: ative em Parâmetros → Segurança e entre sem digitar o PIN (iPhone com iOS 18 ou mais novo).",
+      "Lançamentos: em Repetir = Mensal, escolha quantas vezes. Todas as parcelas são criadas na hora, com (1/10), (2/10)… no nome. A geração automática de 3 meses saiu.",
+      "Lançamentos: botão \"Duplicar\" para criar um lançamento parecido mudando só o necessário.",
+    ],
+  },
+  {
     versao: "2026-12-08",
     titulo: "Pesquisa, aviso às 5h e saldo acumulado",
     itens: [

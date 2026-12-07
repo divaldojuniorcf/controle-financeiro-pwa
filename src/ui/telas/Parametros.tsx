@@ -135,7 +135,10 @@ function Lembretes() {
 }
 
 function Seguranca() {
-  const { bloquear, trocarPin } = useApp();
+  const { bloquear, trocarPin, novoCodigoRecuperacao, temBiometria, ativarBiometria, desativarBiometria } = useApp();
+  const [pinCodigo, setPinCodigo] = useState("");
+  const [abertoCodigo, setAbertoCodigo] = useState(false);
+  const [codigo, setCodigo] = useState<string | null>(null);
   const [aberto, setAberto] = useState(false);
   const [atual, setAtual] = useState("");
   const [novo, setNovo] = useState("");
@@ -160,14 +163,71 @@ function Seguranca() {
     }
   }
 
+  async function gerarCodigo() {
+    setOcupado(true);
+    setMsg(null);
+    try {
+      setCodigo(await novoCodigoRecuperacao(pinCodigo));
+      setPinCodigo("");
+      setAbertoCodigo(false);
+    } catch (e) {
+      setMsg((e as Error).message);
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  async function alternarBiometria() {
+    setMsg(null);
+    if (temBiometria) {
+      if (!confirm("Desativar a entrada com Face ID/Touch ID? O app passa a pedir só o PIN.")) return;
+      desativarBiometria();
+      setMsg("Face ID/Touch ID desativado. Se quiser, apague a chave de acesso \"divaldojuniorcf.github.io\" no app Senhas.");
+      return;
+    }
+    setOcupado(true);
+    try {
+      await ativarBiometria();
+      setMsg("Pronto: na próxima abertura, toque em \"Entrar com Face ID / Touch ID\".");
+    } catch (e) {
+      setMsg((e as Error).message);
+    } finally {
+      setOcupado(false);
+    }
+  }
+
   return (
     <>
       <Faixa cor="tabela">Segurança</Faixa>
-      <p className="ajuda">O app pede o PIN ao abrir e depois de 1 minuto em segundo plano. Os dados ficam cifrados no aparelho.</p>
+      <p className="ajuda">O app pede o PIN (ou o Face ID, se ativado) ao abrir e depois de 1 minuto em segundo plano. Os dados ficam cifrados no aparelho.</p>
+      <div className="botoes">
+        <button className="botao primario" disabled={ocupado} onClick={alternarBiometria}>
+          {temBiometria ? "Desativar Face ID / Touch ID" : "Entrar com Face ID / Touch ID"}
+        </button>
+      </div>
+      <p className="sec">{temBiometria ? "Ativado: na abertura, toque em \"Entrar com Face ID / Touch ID\". O PIN continua valendo." : "No iPhone, requer iOS 18 ou mais novo. O PIN continua valendo como alternativa."}</p>
       <div className="botoes">
         <button className="botao" onClick={bloquear}>Bloquear agora</button>
         <button className="botao" onClick={() => { setAberto(!aberto); setMsg(null); }}>Trocar PIN</button>
+        <button className="botao" onClick={() => { setAbertoCodigo(!abertoCodigo); setCodigo(null); setMsg(null); }}>Novo código de recuperação</button>
       </div>
+      {abertoCodigo && (
+        <div>
+          <p className="ajuda">Gera um código de recuperação novo. O antigo deixa de valer.</p>
+          <label className="campo"><span>PIN atual</span><input {...pinProps} value={pinCodigo} onChange={soNumeros(setPinCodigo)} /></label>
+          <div className="botoes"><button className="botao primario" disabled={ocupado || pinCodigo === ""} onClick={gerarCodigo}>{ocupado ? "Gerando…" : "Gerar código"}</button></div>
+        </div>
+      )}
+      {codigo && (
+        <div className="card" style={{ margin: "8px 0" }}>
+          <div className="rotulo">Novo código de recuperação (guarde fora do app; ele só aparece agora)</div>
+          <div className="valor" style={{ fontFamily: "ui-monospace, Menlo, monospace", fontSize: "13pt" }}>{codigo}</div>
+          <div className="botoes">
+            <button className="botao" onClick={() => navigator.clipboard.writeText(codigo).then(() => setMsg("Código copiado."), () => undefined)}>Copiar código</button>
+            <button className="botao" onClick={() => setCodigo(null)}>Já guardei</button>
+          </div>
+        </div>
+      )}
       {aberto && (
         <div>
           <label className="campo"><span>PIN atual</span><input {...pinProps} value={atual} onChange={soNumeros(setAtual)} /></label>
@@ -230,10 +290,7 @@ export function Parametros() {
       )}
       <CampoNumero rotulo="Limite de comprometimento da renda (saídas ÷ entradas)" sufixo="%" escala={100}
         valor={p.limiteComprometimento} onChange={(v) => v !== null && mudar({ limiteComprometimento: v })} />
-      <div className="linha-campos">
-        <CampoNumero rotulo="Dias da projeção de rendimentos" valor={p.diasProjecao} onChange={(v) => v !== null && mudar({ diasProjecao: v })} />
-        <CampoNumero rotulo="Meses futuros gerados para contas recorrentes" valor={p.mesesRecorrencia} onChange={(v) => mudar({ mesesRecorrencia: v })} />
-      </div>
+      <CampoNumero rotulo="Dias da projeção de rendimentos" valor={p.diasProjecao} onChange={(v) => v !== null && mudar({ diasProjecao: v })} />
 
       <ListaCategorias titulo="Categorias de saída" itens={p.categoriasSaida} limite={LINHAS_CATEGORIAS_SAIDA} onChange={(l) => mudar({ categoriasSaida: l })} />
       <ListaCategorias titulo="Categorias de entrada" itens={p.categoriasEntrada} limite={LINHAS_CATEGORIAS_ENTRADA} onChange={(l) => mudar({ categoriasEntrada: l })} />

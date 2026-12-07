@@ -3,7 +3,7 @@ import { DIAS_SEM_CONFIRMAR, usarConvite } from "../../app/convite";
 import { codigoNoTexto, conviteDoLink, ehIOS } from "../../app/plataforma";
 import { gerarBackup } from "../../core/backup";
 import { dataParaNomeDeArquivo, salvarArquivo } from "../../storage/arquivos";
-import { abrirComPin, PinIncorreto, type Cifrado } from "../../storage/cripto";
+import { abrirComPin, PinIncorreto, type CifradoQualquer } from "../../storage/cripto";
 import { completarUi, type ConviteLocal, type Gravado } from "../../storage/db";
 import { copiarTexto } from "../componentes";
 
@@ -133,7 +133,7 @@ export function TelaConvite({ aoUsar }: { aoUsar: (c: ConviteLocal) => Promise<v
 }
 
 /** Convite bloqueado, liberado para outro aparelho ou excluído. Só permite exportar os próprios dados. */
-export function AcessoBloqueado({ cifrado }: { cifrado: Cifrado | null }) {
+export function AcessoBloqueado({ cifrado }: { cifrado: CifradoQualquer | null }) {
   const [pin, setPin] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);

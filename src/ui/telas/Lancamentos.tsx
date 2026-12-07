@@ -4,14 +4,16 @@ import { categoriasDoTipo } from "../../core/dashboard";
 import { formatarData, hojeDoAparelho } from "../../core/datas";
 import { moeda } from "../../core/numeros";
 import { analisarCodigo } from "../../core/pagamento";
+import { gerarParcelas, MAX_PARCELAS, semMarcaDeParcela } from "../../core/recorrencia";
 import type { Lancamento } from "../../core/tipos";
 import { CampoData, CampoLista, CampoNumero, CampoTexto, Folha, Tela } from "../componentes";
 
-type Rascunho = Omit<Lancamento, "id"> & { id: string | null };
+/** `vezes`: quantas parcelas criar (só ao lançar ou duplicar). */
+type Rascunho = Omit<Lancamento, "id"> & { id: string | null; vezes: number | null };
 
 const NOVO = (): Rascunho => ({
   id: null, dataEntrada: hojeDoAparelho(), vencimento: null, descricao: "",
-  tipo: "Saída", categoria: "", valor: null, recorrente: "", codigoPagamento: "",
+  tipo: "Saída", categoria: "", valor: null, recorrente: "", codigoPagamento: "", vezes: 1,
 });
 
 /** Guarda o código só em saídas e sem espaços nas pontas; vazio some do registro. */
@@ -49,7 +51,7 @@ function CampoCodigo({ valor, onChange }: { valor: string; onChange: (v: string)
         <button type="button" className="botao" onClick={colar}>Colar</button>
         {valor && <button type="button" className="botao" onClick={() => onChange("")}>Limpar código</button>}
       </div>
-      <span className="sec">Em Contas a Pagar, o botão "Pagar" copia este código. Na recorrência (Mensal), o Pix se repete nos próximos meses; o código de barras do boleto não (cada mês tem um boleto novo).</span>
+      <span className="sec">Em Contas a Pagar, o botão "Pagar" copia este código. Nas parcelas, o Pix se repete em todas; o código de barras do boleto fica só na primeira (cada mês tem um boleto novo).</span>
     </div>
   );
 }
@@ -61,12 +63,21 @@ function validar(r: Rascunho): Partial<Record<keyof Rascunho, string>> {
   if (r.tipo !== "Entrada" && r.tipo !== "Saída") e.tipo = "Escolha Entrada ou Saída.";
   if (r.categoria === "") e.categoria = "Escolha a categoria.";
   if (r.valor === null || r.valor <= 0) e.valor = "O valor deve ser positivo.";
+  if (!r.id && r.recorrente === "Mensal" && (r.vezes === null || !Number.isInteger(r.vezes) || r.vezes < 2 || r.vezes > MAX_PARCELAS))
+    e.vezes = `Informe quantas vezes, de 2 a ${MAX_PARCELAS}.`;
   return e;
 }
 
 /** Campos que entram na chave da baixa (seção 4.3). */
 const mudaChave = (a: Lancamento, b: Rascunho) =>
   a.descricao !== b.descricao || a.vencimento !== b.vencimento || a.valor !== b.valor || a.tipo !== b.tipo;
+
+/** "Serão criados 10 lançamentos: de 10/01/2027 a 10/10/2027." */
+function resumoParcelas(r: Rascunho): string {
+  if (!r.vencimento || !r.vezes || r.vezes < 2 || r.vezes > MAX_PARCELAS || !Number.isInteger(r.vezes)) return "";
+  const p = gerarParcelas({ ...r, descricao: r.descricao || "x" }, r.vezes, () => "");
+  return `Serão criados ${r.vezes} lançamentos (${semMarcaDeParcela(r.descricao) || "conta"} (1/${r.vezes}) … (${r.vezes}/${r.vezes})): de ${formatarData(p[0]!.vencimento)} a ${formatarData(p.at(-1)!.vencimento)}.`;
+}
 
 export function Lancamentos() {
   const { estado, contas, alterarEstado } = useApp();
@@ -89,21 +100,27 @@ export function Lancamentos() {
     const e = validar(r);
     setErros(e);
     if (Object.keys(e).length > 0) return;
-    if (r.id) {
-      const original = estado.lancamentos.find((l) => l.id === r.id)!;
-      if (baixados.has(r.id) && mudaChave(original, r) &&
+    const { id, vezes, ...base } = r;
+    if (id) {
+      const original = estado.lancamentos.find((l) => l.id === id)!;
+      if (baixados.has(id) && mudaChave(original, r) &&
         !confirm("Este lançamento já tem baixa (✔). Alterar descrição, tipo, vencimento ou valor faz a baixa deixar de valer e o item volta a ficar em aberto, como na planilha. Continuar?"))
         return;
-      // Mudar o campo Recorrente roda a geração "Mensal" (como a macro da planilha).
-      alterarEstado(
-        (s) => ({ ...s, lancamentos: s.lancamentos.map((l) => (l.id === r.id ? semCodigoVazio({ ...r, id: r.id! }) : l)) }),
-        { recorrencia: original.recorrente !== r.recorrente },
-      );
+      alterarEstado((s) => ({ ...s, lancamentos: s.lancamentos.map((l) => (l.id === id ? semCodigoVazio({ ...base, id }) : l)) }));
     } else {
-      // Novas linhas sempre no final.
-      alterarEstado((s) => ({ ...s, lancamentos: [...s.lancamentos, semCodigoVazio({ ...r, id: novoId() })] }), { recorrencia: r.recorrente !== "" });
+      // Novas linhas sempre no final; contas mensais entram com todas as parcelas de uma vez.
+      const total = base.recorrente === "Mensal" ? vezes ?? 1 : 1;
+      const novas = gerarParcelas(semCodigoVazio(base), total, novoId);
+      alterarEstado((s) => ({ ...s, lancamentos: [...s.lancamentos, ...novas] }));
     }
     setEditando(null);
+  }
+
+  /** Abre um lançamento novo já preenchido com os dados deste, para mudar só o necessário. */
+  function duplicar() {
+    if (!editando) return;
+    setErros({});
+    setEditando({ ...editando, id: null, descricao: semMarcaDeParcela(editando.descricao), recorrente: "", vezes: 1 });
   }
 
   function excluir() {
@@ -112,8 +129,7 @@ export function Lancamentos() {
       ? "Este lançamento já tem baixa (✔). A planilha recomenda não apagar linhas já baixadas: a baixa fica sem o item. Excluir mesmo assim?"
       : "Excluir este lançamento?";
     if (!confirm(aviso)) return;
-    // Na planilha, apagar a linha também mexe na coluna Recorrente e roda a geração.
-    alterarEstado((s) => ({ ...s, lancamentos: s.lancamentos.filter((l) => l.id !== editando.id) }), { recorrencia: true });
+    alterarEstado((s) => ({ ...s, lancamentos: s.lancamentos.filter((l) => l.id !== editando.id) }));
     setEditando(null);
   }
 
@@ -122,7 +138,7 @@ export function Lancamentos() {
   return (
     <Tela
       titulo="Lançamentos"
-      ajuda="Registre aqui todas as entradas e saídas. Novos lançamentos entram sempre no final da lista. Não reordene nem apague lançamentos depois de dar baixa em Contas a Pagar/Receber (a baixa acompanha a ordem dos lançamentos). Toque em um lançamento para editar. Recorrente = Mensal gera os próximos meses automaticamente (ao abrir o app e ao marcar Mensal); para encerrar, limpe Recorrente na última ocorrência."
+      ajuda="Registre aqui todas as entradas e saídas. Novos lançamentos entram sempre no final da lista. Não reordene nem apague lançamentos depois de dar baixa em Contas a Pagar/Receber (a baixa acompanha a ordem dos lançamentos). Toque em um lançamento para editar ou duplicar. Para contas mensais, escolha Repetir = Mensal e quantas vezes: todas as parcelas são criadas na hora, com (1/10), (2/10)… no nome."
     >
       <div className="botoes">
         <button className="botao primario" onClick={() => abrir(NOVO())}>+ Novo lançamento</button>
@@ -138,7 +154,7 @@ export function Lancamentos() {
             key={l.id}
             className="item"
             style={{ gridTemplateColumns: "84px 1fr auto" }}
-            onClick={() => abrir({ ...l, codigoPagamento: l.codigoPagamento ?? "" })}
+            onClick={() => abrir({ ...l, codigoPagamento: l.codigoPagamento ?? "", vezes: null })}
           >
             <span className="editavel">{formatarData(l.vencimento)}</span>
             <span className="editavel">{l.descricao}</span>
@@ -170,10 +186,21 @@ export function Lancamentos() {
               rotulo="Tipo" valor={editando.tipo} opcoes={["Entrada", "Saída"]} erro={erros.tipo}
               onChange={(v) => setEditando({ ...editando, tipo: v, categoria: categoriasDoTipo(estado.parametros, v).includes(editando.categoria) ? editando.categoria : "" })}
             />
-            <CampoLista rotulo="Recorrente" valor={editando.recorrente} opcoes={["", "Mensal"]} onChange={(v) => setEditando({ ...editando, recorrente: v })} />
+            {editando.id ? (
+              <div className="campo"><span>Repetir</span><span className="sec" style={{ minHeight: 44, display: "flex", alignItems: "center" }}>{editando.recorrente === "Mensal" ? "Mensal (parcela)" : "Não"}</span></div>
+            ) : (
+              <CampoLista rotulo="Repetir" valor={editando.recorrente} opcoes={["", "Mensal"]}
+                onChange={(v) => setEditando({ ...editando, recorrente: v, vezes: v === "Mensal" ? editando.vezes && editando.vezes > 1 ? editando.vezes : 12 : 1 })} />
+            )}
           </div>
           <CampoLista rotulo="Categoria" valor={editando.categoria} opcoes={["", ...cats]} erro={erros.categoria} onChange={(v) => setEditando({ ...editando, categoria: v })} />
           <CampoNumero rotulo="Valor" sufixo="R$" valor={editando.valor} erro={erros.valor} onChange={(v) => setEditando({ ...editando, valor: v })} />
+          {!editando.id && editando.recorrente === "Mensal" && (
+            <>
+              <CampoNumero rotulo="Quantas vezes (parcelas)" valor={editando.vezes} erro={erros.vezes} onChange={(v) => setEditando({ ...editando, vezes: v })} />
+              <p className="sec" style={{ marginTop: -6 }}>{resumoParcelas(editando)}</p>
+            </>
+          )}
           {editando.tipo === "Saída" && (
             <CampoCodigo valor={editando.codigoPagamento ?? ""} onChange={(v) => setEditando({ ...editando, codigoPagamento: v })} />
           )}
@@ -183,6 +210,7 @@ export function Lancamentos() {
           </div>
           {editando.id && (
             <div className="botoes">
+              <button className="botao" onClick={duplicar}>Duplicar</button>
               <button className="botao perigo" onClick={excluir}>Excluir lançamento</button>
             </div>
           )}

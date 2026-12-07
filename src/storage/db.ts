@@ -2,7 +2,7 @@
 import { openDB, type IDBPDatabase } from "idb";
 import type { DataISO, Estado } from "../core/tipos";
 import type { Visualizar } from "../core/contas";
-import { cifrar, type Cifrado } from "./cripto";
+import { cifrarDados, type Chaves, type CifradoQualquer } from "./cripto";
 
 export interface EstadoUi {
   dataAnalise: DataISO | null;
@@ -55,12 +55,12 @@ function db() {
 
 export type Situacao =
   | { tipo: "vazio" }
-  | { tipo: "cifrado"; cifrado: Cifrado }
+  | { tipo: "cifrado"; cifrado: CifradoQualquer }
   | { tipo: "sem-cifra"; gravado: Gravado };
 
 export async function lerSituacao(): Promise<Situacao> {
   const d = await db();
-  const c = (await d.get(LOJA, CIFRADO)) as Cifrado | undefined;
+  const c = (await d.get(LOJA, CIFRADO)) as CifradoQualquer | undefined;
   if (c) return { tipo: "cifrado", cifrado: c };
   const g = (await d.get(LOJA, SEM_CIFRA)) as Gravado | undefined;
   if (g) return { tipo: "sem-cifra", gravado: completarUi(g) };
@@ -71,8 +71,9 @@ export function completarUi(g: Gravado): Gravado {
   return { estado: g.estado, ui: { ...UI_PADRAO, ...g.ui } };
 }
 
-export async function salvarCifrado(g: Gravado, chave: CryptoKey, salt: Uint8Array, iteracoes: number): Promise<void> {
-  const c = await cifrar(chave, salt, g, iteracoes);
+/** Grava no formato novo (chave dos dados + embrulhos). Substitui o formato antigo, se houver. */
+export async function salvarCifrado(g: Gravado, bruta: Uint8Array, chaves: Chaves): Promise<void> {
+  const c = await cifrarDados(bruta, chaves, g);
   const d = await db();
   const tx = d.transaction(LOJA, "readwrite");
   await tx.store.put(c, CIFRADO);

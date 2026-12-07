@@ -88,6 +88,16 @@ importar um backup.
 
 ---
 
+### PIN, código de recuperação e Face ID
+
+- Ao criar o PIN, o app mostra um **código de recuperação** (20 letras e números). Guarde fora do app (app Senhas,
+  Notas ou papel). Em **Esqueci o PIN**, ele permite criar um PIN novo sem perder os dados. Para gerar outro:
+  Parâmetros → Segurança → Novo código de recuperação (pede o PIN).
+- **Face ID / Touch ID:** Parâmetros → Segurança → Entrar com Face ID / Touch ID. Usa uma chave de acesso (passkey)
+  do iPhone e requer iOS 18 ou mais novo. O PIN continua valendo.
+- Por dentro: os dados são cifrados por uma chave sorteada, guardada cifrada pelo PIN, pelo código de recuperação
+  e pelo segredo da passkey (`src/storage/cripto.ts` e `src/storage/biometria.ts`).
+
 ## 4. Backup
 
 Os dados existem só no iPhone. Se o app for apagado, eles se perdem. Faça backup.

@@ -1,8 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { aplicarRecorrencia, contasDoEstado, type Contas } from "../core/calculo";
+import { contasDoEstado, type Contas } from "../core/calculo";
 import { hojeDoAparelho } from "../core/datas";
 import type { Estado } from "../core/tipos";
-import { abrirComPin, derivarChave, ITERACOES, novoSalt, type Cifrado } from "../storage/cripto";
+import { criarPasskey, obterSegredo } from "../storage/biometria";
+import {
+  abrirComBiometria, abrirComCodigoRecuperacao, abrirComPin, abrirEmbrulhoDeSenha, embrulhar, embrulharComSenha,
+  gerarCodigoRecuperacao, kekDaBiometria, novaChaveDosDados, prepararChaves,
+  type Chaves, type CifradoQualquer, type CifradoV2,
+} from "../storage/cripto";
 import {
   apagarTudo, completarUi, lerConviteLocal, lerNovidadeVista, lerSituacao, pedirArmazenamentoPersistente, salvarCifrado,
   salvarConfigServiceWorker, salvarConviteLocal, salvarNovidadeVista, UI_PADRAO,
@@ -10,22 +15,26 @@ import {
 } from "../storage/db";
 import { AcessoBloqueado, SemConexao, TelaConvite, TelaInstalar } from "../ui/telas/Convite";
 import { TelaNovidades } from "../ui/telas/Novidades";
-import { CriarPin, Desbloquear } from "../ui/telas/Pin";
+import { CodigoRecuperacao, CriarPin, Desbloquear, Recuperar } from "../ui/telas/Pin";
 import { confirmarConvite, dentroDoPrazoOffline, INTERVALO_CONFIRMACAO_MS } from "./convite";
-import { ehIOS, emModoApp } from "./plataforma";
 import { novidadesNaoVistas, VERSAO_NOVIDADES, type Novidade } from "./novidades";
+import { ehIOS, emModoApp } from "./plataforma";
 
 interface ContextoApp {
   estado: Estado;
   ui: EstadoUi;
   contas: Contas;
-  /** `recorrencia`: roda a geração "Mensal" depois da alteração (campo Recorrente mudou). */
-  alterarEstado: (f: (e: Estado) => Estado, opcoes?: { recorrencia?: boolean }) => void;
+  alterarEstado: (f: (e: Estado) => Estado) => void;
   alterarUi: (f: (u: EstadoUi) => EstadoUi) => void;
   substituirTudo: (estado: Estado, ui?: Partial<EstadoUi>) => void;
   bloquear: () => void;
-  /** Lança Error("PIN incorreto.") se o PIN atual estiver errado. */
+  /** Lança PinIncorreto se o PIN atual estiver errado. */
   trocarPin: (atual: string, novo: string) => Promise<void>;
+  /** Confere o PIN, gera um código de recuperação novo (o antigo deixa de valer) e o devolve. */
+  novoCodigoRecuperacao: (pin: string) => Promise<string>;
+  temBiometria: boolean;
+  ativarBiometria: () => Promise<void>;
+  desativarBiometria: () => void;
 }
 
 const Ctx = createContext<ContextoApp | null>(null);
@@ -42,27 +51,22 @@ export const novoId = () =>
 /** Bloqueia de novo se o app ficar em segundo plano por mais que isto. */
 const BLOQUEIO_MS = 60_000;
 
-interface Cofre { chave: CryptoKey; salt: Uint8Array; iteracoes: number }
-type Pronto = { tipo: "pronto"; estado: Estado; ui: EstadoUi; aviso: string | null; cofre: Cofre };
+/** Chave dos dados (em memória enquanto o app está aberto) e os embrulhos gravados com os dados. */
+interface Cofre { bruta: Uint8Array; chaves: Chaves }
+type Pronto = { tipo: "pronto"; estado: Estado; ui: EstadoUi; cofre: Cofre };
 type Situacao =
   | { tipo: "carregando" }
   | { tipo: "vazio" }
   | { tipo: "criar-pin"; pendente: Gravado; migracao: boolean }
-  | { tipo: "bloqueado"; cifrado: Cifrado }
+  | { tipo: "bloqueado"; cifrado: CifradoQualquer }
+  | { tipo: "recuperar"; cifrado: CifradoV2 }
+  | { tipo: "codigo-recuperacao"; codigo: string; motivo: "novo" | "migracao"; depois: Pronto }
   | { tipo: "convite" }
-  | { tipo: "acesso-bloqueado"; cifrado: Cifrado | null }
+  | { tipo: "acesso-bloqueado"; cifrado: CifradoQualquer | null }
   | { tipo: "sem-conexao" }
   | { tipo: "novidades"; lista: Novidade[]; depois: Situacao }
   | Pronto
   | { tipo: "erro"; msg: string };
-
-/** Gera as recorrências "Mensal" que faltam e avisa quantas linhas entraram. */
-function comRecorrencia(x: Pronto): Pronto {
-  const r = aplicarRecorrencia(x.estado, novoId);
-  if (r.geradas === 0) return x;
-  const n = r.geradas;
-  return { ...x, estado: r.estado, aviso: `${n} lançamento${n > 1 ? "s" : ""} recorrente${n > 1 ? "s" : ""} (Mensal) gerado${n > 1 ? "s" : ""} no final de Lançamentos.` };
-}
 
 /** Situação dos dados ao abrir: PIN, migração ou nenhum dado ainda. */
 async function situacaoDosDados(): Promise<Situacao> {
@@ -101,6 +105,13 @@ async function verificarAcesso(): Promise<"livre" | Situacao> {
   }
   if (r === "sem-conexao") return dentroDoPrazoOffline(c.ultimaConfirmacao) ? "livre" : { tipo: "sem-conexao" };
   return { tipo: "acesso-bloqueado", cifrado: g.tipo === "cifrado" ? g.cifrado : null };
+}
+
+/** Dados prontos para gravar, também enquanto a tela do código de recuperação está aberta. */
+function prontoDe(s: Situacao): Pronto | null {
+  if (s.tipo === "pronto") return s;
+  if (s.tipo === "codigo-recuperacao") return s.depois;
+  return null;
 }
 
 export function ProvedorApp({ vazio, children }: { vazio: (iniciar: ContextoApp["substituirTudo"]) => ReactNode; children: ReactNode }) {
@@ -160,73 +171,103 @@ export function ProvedorApp({ vazio, children }: { vazio: (iniciar: ContextoApp[
     };
   }, [bloquear, abrir]);
 
-  // Dia novo com o app aberto equivale a abrir o app de novo.
-  useEffect(() => {
-    setS((x) => (x.tipo === "pronto" ? comRecorrencia(x) : x));
-  }, [dia]);
-
   // Grava cifrado a cada alteração (em sequência, para não perder a última).
+  const pronto = prontoDe(s);
   useEffect(() => {
-    if (s.tipo !== "pronto") return;
-    const g = { estado: s.estado, ui: s.ui };
-    const { chave, salt, iteracoes } = s.cofre;
-    fila.current = fila.current.then(() => salvarCifrado(g, chave, salt, iteracoes)).catch((e) => console.error("Falha ao salvar", e));
-  }, [s]);
+    if (!pronto) return;
+    const g = { estado: pronto.estado, ui: pronto.ui };
+    const { bruta, chaves } = pronto.cofre;
+    fila.current = fila.current.then(() => salvarCifrado(g, bruta, chaves)).catch((e) => console.error("Falha ao salvar", e));
+  }, [pronto]);
 
-  const alterarEstado = useCallback((f: (e: Estado) => Estado, opcoes?: { recorrencia?: boolean }) => {
-    setS((x) => {
-      if (x.tipo !== "pronto") return x;
-      const novo: Pronto = { ...x, estado: f(x.estado) };
-      return opcoes?.recorrencia ? comRecorrencia(novo) : novo;
-    });
+  const alterarEstado = useCallback((f: (e: Estado) => Estado) => {
+    setS((x) => (x.tipo === "pronto" ? { ...x, estado: f(x.estado) } : x));
   }, []);
   const alterarUi = useCallback((f: (u: EstadoUi) => EstadoUi) => {
     setS((x) => (x.tipo === "pronto" ? { ...x, ui: f(x.ui) } : x));
   }, []);
+  const mudarChaves = useCallback((f: (c: Chaves) => Chaves) => {
+    setS((x) => (x.tipo === "pronto" ? { ...x, cofre: { ...x.cofre, chaves: f(x.cofre.chaves) } } : x));
+  }, []);
   const substituirTudo = useCallback((estado: Estado, ui?: Partial<EstadoUi>) => {
     setS((x) => {
-      if (x.tipo === "pronto") {
-        // Dados importados entram como num app recém-aberto.
-        return comRecorrencia({ ...x, estado, ui: { ...x.ui, ...ui }, aviso: null });
-      }
+      if (x.tipo === "pronto") return { ...x, estado, ui: { ...x.ui, ...ui } };
       // Primeira importação: falta criar o PIN.
       return { tipo: "criar-pin", pendente: { estado, ui: { ...UI_PADRAO, ...ui, inicio: new Date().toISOString() } }, migracao: false };
     });
   }, []);
 
+  const cofreAtual = pronto?.cofre ?? null;
+
   const trocarPin = useCallback(async (atual: string, novo: string) => {
-    await fila.current;
-    const g = await lerSituacao();
-    if (g.tipo !== "cifrado") throw new Error("Dados não encontrados.");
-    await abrirComPin(atual, g.cifrado); // lança PinIncorreto
-    const salt = novoSalt();
-    const chave = await derivarChave(novo, salt);
-    setS((x) => (x.tipo === "pronto" ? { ...x, cofre: { chave, salt, iteracoes: ITERACOES } } : x));
-  }, []);
+    if (!cofreAtual) throw new Error("App bloqueado.");
+    await abrirEmbrulhoDeSenha(atual, cofreAtual.chaves.pin); // lança PinIncorreto
+    const pin = await embrulharComSenha(novo, cofreAtual.bruta);
+    mudarChaves((c) => ({ ...c, pin }));
+  }, [cofreAtual, mudarChaves]);
+
+  const novoCodigoRecuperacao = useCallback(async (pin: string) => {
+    if (!cofreAtual) throw new Error("App bloqueado.");
+    await abrirEmbrulhoDeSenha(pin, cofreAtual.chaves.pin); // lança PinIncorreto
+    const codigo = gerarCodigoRecuperacao();
+    const recuperacao = await embrulharComSenha(codigo, cofreAtual.bruta);
+    mudarChaves((c) => ({ ...c, recuperacao }));
+    return codigo;
+  }, [cofreAtual, mudarChaves]);
+
+  const ativarBiometria = useCallback(async () => {
+    if (!cofreAtual) throw new Error("App bloqueado.");
+    const { credencial, prfSalt, segredo } = await criarPasskey();
+    const biometria = { ...(await embrulhar(await kekDaBiometria(segredo), cofreAtual.bruta)), credencial, prfSalt };
+    mudarChaves((c) => ({ ...c, biometria }));
+  }, [cofreAtual, mudarChaves]);
+
+  const desativarBiometria = useCallback(() => {
+    mudarChaves(({ biometria: _b, ...resto }) => resto);
+  }, [mudarChaves]);
+
+  /** Novo formato de chaves com um código de recuperação novo: mostra o código antes de entrar. */
+  async function entrarComCodigoNovo(g: Gravado, pin: string, motivo: "novo" | "migracao") {
+    const bruta = novaChaveDosDados();
+    const codigo = gerarCodigoRecuperacao();
+    const chaves = await prepararChaves(pin, codigo, bruta);
+    setS({ tipo: "codigo-recuperacao", codigo, motivo, depois: { tipo: "pronto", estado: g.estado, ui: g.ui, cofre: { bruta, chaves } } });
+  }
 
   async function criarPin(pin: string) {
     if (s.tipo !== "criar-pin") return;
-    const salt = novoSalt();
-    const chave = await derivarChave(pin, salt);
     const g = s.pendente;
-    setS(comRecorrencia({
-      tipo: "pronto", estado: g.estado, ui: { ...g.ui, inicio: g.ui.inicio ?? new Date().toISOString() }, aviso: null,
-      cofre: { chave, salt, iteracoes: ITERACOES },
-    }));
+    await entrarComCodigoNovo({ estado: g.estado, ui: { ...g.ui, inicio: g.ui.inicio ?? new Date().toISOString() } }, pin, "novo");
   }
 
   async function desbloquear(pin: string) {
     if (s.tipo !== "bloqueado") return;
-    const { valor, chave } = await abrirComPin<Gravado>(pin, s.cifrado); // lança PinIncorreto
+    const { valor, bruta } = await abrirComPin<Gravado>(pin, s.cifrado); // lança PinIncorreto
     const g = completarUi(valor);
-    // Abrir o app: gera as recorrências que faltam (macro Workbook_Open).
-    setS(comRecorrencia({
-      tipo: "pronto", ...g, aviso: null,
-      cofre: { chave, salt: s.cifrado.salt, iteracoes: s.cifrado.iteracoes },
-    }));
+    // Formato antigo: migra para o novo (com código de recuperação) na primeira abertura.
+    if (!bruta) return entrarComCodigoNovo(g, pin, "migracao");
+    if (s.cifrado.versao === 2) setS({ tipo: "pronto", ...g, cofre: { bruta, chaves: s.cifrado.chaves } });
   }
 
-  async function esqueciPin() {
+  async function desbloquearComBiometria() {
+    if (s.tipo !== "bloqueado" || s.cifrado.versao !== 2 || !s.cifrado.chaves.biometria) return;
+    const { credencial, prfSalt } = s.cifrado.chaves.biometria;
+    const { valor, bruta } = await abrirComBiometria<Gravado>(await obterSegredo(credencial, prfSalt), s.cifrado);
+    setS({ tipo: "pronto", ...completarUi(valor), cofre: { bruta, chaves: s.cifrado.chaves } });
+  }
+
+  async function recuperar(codigo: string, novoPin: string) {
+    if (s.tipo !== "recuperar") return;
+    const { valor, bruta } = await abrirComCodigoRecuperacao<Gravado>(codigo, s.cifrado); // lança se o código estiver errado
+    const pin = await embrulharComSenha(novoPin, bruta);
+    setS({ tipo: "pronto", ...completarUi(valor), cofre: { bruta, chaves: { ...s.cifrado.chaves, pin } } });
+  }
+
+  function esqueciPin() {
+    if (s.tipo === "bloqueado" && s.cifrado.versao === 2) setS({ tipo: "recuperar", cifrado: s.cifrado });
+  }
+
+  async function apagarDados() {
     await apagarTudo();
     setS({ tipo: "vazio" });
   }
@@ -238,7 +279,21 @@ export function ProvedorApp({ vazio, children }: { vazio: (iniciar: ContextoApp[
   if (s.tipo === "erro") return <div className="centro erro">Não foi possível abrir os dados: {s.msg}</div>;
   if (s.tipo === "vazio") return <>{vazio(substituirTudo)}</>;
   if (s.tipo === "criar-pin") return <CriarPin migracao={s.migracao} aoCriar={criarPin} />;
-  if (s.tipo === "bloqueado") return <Desbloquear aoDesbloquear={desbloquear} aoEsquecer={esqueciPin} />;
+  if (s.tipo === "codigo-recuperacao")
+    return <CodigoRecuperacao codigo={s.codigo} motivo={s.motivo} aoContinuar={() => setS(s.depois)} />;
+  if (s.tipo === "bloqueado") {
+    const v2 = s.cifrado.versao === 2;
+    return (
+      <Desbloquear
+        aoDesbloquear={desbloquear}
+        aoBiometria={s.cifrado.versao === 2 && s.cifrado.chaves.biometria ? desbloquearComBiometria : undefined}
+        aoEsquecer={v2 ? esqueciPin : undefined}
+        aoApagar={apagarDados}
+      />
+    );
+  }
+  if (s.tipo === "recuperar")
+    return <Recuperar aoRecuperar={recuperar} aoVoltar={() => setS({ tipo: "bloqueado", cifrado: s.cifrado })} aoApagar={apagarDados} />;
   if (s.tipo === "convite" && !emModoApp() && !noNavegador)
     return <TelaInstalar aoContinuar={ehIOS() ? undefined : () => setNoNavegador(true)} />;
   if (s.tipo === "convite")
@@ -248,13 +303,12 @@ export function ProvedorApp({ vazio, children }: { vazio: (iniciar: ContextoApp[
     return <TelaNovidades novidades={s.lista} aoFechar={async () => { await salvarNovidadeVista(VERSAO_NOVIDADES); setS(s.depois); }} />;
   if (s.tipo === "sem-conexao") return <SemConexao aoTentar={() => { setS({ tipo: "carregando" }); void abrir(); }} />;
   return (
-    <Ctx.Provider value={{ estado: s.estado, ui: s.ui, contas: contas!, alterarEstado, alterarUi, substituirTudo, bloquear, trocarPin }}>
-      {s.aviso && (
-        <div className="faixa-aviso" role="status">
-          <span>{s.aviso}</span>
-          <button onClick={() => setS((x) => (x.tipo === "pronto" ? { ...x, aviso: null } : x))} aria-label="Fechar aviso">✕</button>
-        </div>
-      )}
+    <Ctx.Provider
+      value={{
+        estado: s.estado, ui: s.ui, contas: contas!, alterarEstado, alterarUi, substituirTudo, bloquear,
+        trocarPin, novoCodigoRecuperacao, temBiometria: !!s.cofre.chaves.biometria, ativarBiometria, desativarBiometria,
+      }}
+    >
       {children}
     </Ctx.Provider>
   );
