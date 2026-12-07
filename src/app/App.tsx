@@ -49,7 +49,7 @@ function SincronizarLembretes() {
       sincronizarLembretes(cfg, lembretes)
         .then(() => {
           enviado.current = chave;
-          registrarSituacao({ ultima: new Date(), agendados: lembretes.length, erro: null });
+          registrarSituacao({ ultima: new Date(), agendados: lembretes.reduce((n, l) => n + l.horarios.length, 0), erro: null });
         })
         .catch((e: Error) => registrarSituacao({ ultima: null, agendados: 0, erro: e.message }));
     }, 1500);

@@ -1,16 +1,19 @@
-// Lembretes de vencimento: uma notificação por dia, na véspera, com os nomes das contas (sem valores).
+// Lembretes de vencimento: às 9h da véspera ("vencem amanhã") e às 5h do próprio dia ("vencem hoje"),
+// uma notificação por vez, com os nomes das contas (sem valores).
 import { ano, mes, serialParaIso } from "./datas";
 import type { DataISO, ItemConta } from "./tipos";
 
 export const HORA_LEMBRETE = 9;
+/** Hora do aviso no próprio dia do vencimento. */
+export const HORA_LEMBRETE_HOJE = 5;
 /** Até quantos dias à frente os lembretes são agendados. */
 export const DIAS_LEMBRETES = 120;
 
 export interface Lembrete {
-  /** Dia do vencimento (o aviso sai na véspera). */
+  /** Dia do vencimento. */
   dia: DataISO;
-  /** Quando enviar: véspera às 9h no fuso do aparelho (milissegundos). */
-  enviarEm: number;
+  /** Horários dos avisos ainda por vir (ms, fuso do aparelho): véspera às 9h e o próprio dia às 5h. */
+  horarios: number[];
   titulo: string;
   corpo: string;
 }
@@ -43,10 +46,15 @@ export function gerarLembretes(pagar: ItemConta[], receber: ItemConta[], agora: 
   juntar(receber, "receber");
 
   return [...porDia.entries()]
-    .map(([venc, g]) => ({ venc, g, enviarEm: horarioDoLembrete(venc, hora) }))
-    .filter((x) => x.enviarEm > agora.getTime() && x.enviarEm <= limite)
+    .map(([venc, g]) => ({
+      venc,
+      g,
+      horarios: [horarioDoLembrete(venc, hora), horarioDoLembrete(venc + 1, HORA_LEMBRETE_HOJE)]
+        .filter((t) => t > agora.getTime() && t <= limite),
+    }))
+    .filter((x) => x.horarios.length > 0)
     .sort((a, b) => a.venc - b.venc)
-    .map(({ venc, g, enviarEm }) => {
+    .map(({ venc, g, horarios }) => {
       const iso = serialParaIso(venc);
       const linhas = [
         g.pagar.length ? `A pagar: ${lista(g.pagar)}` : "",
@@ -54,7 +62,7 @@ export function gerarLembretes(pagar: ItemConta[], receber: ItemConta[], agora: 
       ].filter(Boolean);
       return {
         dia: iso,
-        enviarEm,
+        horarios,
         titulo: `Vencem amanhã (${iso.slice(8, 10)}/${iso.slice(5, 7)})`,
         corpo: linhas.join("\n"),
       };

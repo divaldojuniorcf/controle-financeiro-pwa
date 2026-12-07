@@ -1,5 +1,5 @@
 import type { Contas } from "./calculo";
-import { date, edate, eomonth, primeiroDiaDoMes, ano } from "./datas";
+import { ano, date, edate, eomonth, formatarData, primeiroDiaDoMes } from "./datas";
 import { textoIgual } from "./itens";
 import { fixo, somar } from "./numeros";
 import type { ItemConta, Parametros } from "./tipos";
@@ -32,7 +32,7 @@ export interface LinhaSituacaoContas { nome: string; baixado: number; emAberto: 
 export interface Dashboard {
   dataAnalise: number;
   mesAnalisado: number;
-  // DATA ESCOLHIDA
+  // DO DIA 1 ATÉ A DATA ESCOLHIDA (acumulado no mês)
   entradasData: number;
   saidasData: number;
   saldoData: number;
@@ -71,7 +71,6 @@ export const REGRA_DIAGNOSTICO =
 const soma = (itens: ItemConta[]) => somar(itens.map((i) => i.valor));
 const noIntervalo = (itens: ItemConta[], ini: number, fim: number) =>
   itens.filter((i) => i.vencimento >= ini && i.vencimento <= fim);
-const naData = (itens: ItemConta[], d: number) => itens.filter((i) => i.vencimento === d);
 const daCategoria = (itens: ItemConta[], c: string) => itens.filter((i) => textoIgual(i.categoria, c));
 
 export function classificar(saldoMes: number, saldoData: number, vencidas: number, comp: number, limite: number): Situacao {
@@ -90,8 +89,9 @@ export function calcularDashboard(
   const mesAnalisado = primeiroDiaDoMes(dataAnalise);
   const fimMes = eomonth(mesAnalisado, 0);
 
-  const entradasData = soma(naData(receber, dataAnalise));
-  const saidasData = soma(naData(pagar, dataAnalise));
+  // Acumulado do dia 1 do mês até a data de análise (pedido da usuária; a planilha usava só o próprio dia).
+  const entradasData = soma(noIntervalo(receber, mesAnalisado, dataAnalise));
+  const saidasData = soma(noIntervalo(pagar, mesAnalisado, dataAnalise));
   const saldoData = entradasData - saidasData;
 
   const recMes = noIntervalo(receber, mesAnalisado, fimMes);
@@ -114,7 +114,7 @@ export function calcularDashboard(
   const sd = (x: number) => (x >= 0 ? "superávit" : "déficit");
   const frases: Dashboard["frases"] = [
     `Mês analisado: ${sd(saldoMes)} de R$ ${fixo(Math.abs(saldoMes), 2)} (entradas R$ ${fixo(entradasMes, 2)} × saídas R$ ${fixo(saidasMes, 2)}).`,
-    `Data de análise: ${sd(saldoData)} de R$ ${fixo(Math.abs(saldoData), 2)}.`,
+    `Do dia 1 até ${formatarData(dataAnalise).slice(0, 5)}: ${sd(saldoData)} de R$ ${fixo(Math.abs(saldoData), 2)}.`,
     pagarVencidasEmAberto > 0
       ? `Há R$ ${fixo(pagarVencidasEmAberto, 2)} em contas a pagar vencidas e ainda em aberto.`
       : "Nenhuma conta a pagar vencida em aberto.",

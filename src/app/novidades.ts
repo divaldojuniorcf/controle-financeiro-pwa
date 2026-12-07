@@ -10,6 +10,15 @@ export interface Novidade {
 
 export const NOVIDADES: Novidade[] = [
   {
+    versao: "2026-12-08",
+    titulo: "Pesquisa, aviso às 5h e saldo acumulado",
+    itens: [
+      "Contas a Pagar e a Receber: novo campo para pesquisar uma conta pelo nome, em qualquer data.",
+      "Lembretes: além do aviso às 9h da véspera, chega um aviso às 5h com as contas que vencem no dia.",
+      "Dashboard: ao escolher uma data, o bloco soma do dia 1 do mês até ela e mostra se está em superávit ou déficit.",
+    ],
+  },
+  {
     versao: "2026-12-07",
     titulo: "Pix, boleto, calendário e convites",
     itens: [

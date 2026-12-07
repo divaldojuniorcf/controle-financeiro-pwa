@@ -55,15 +55,18 @@ async function avisoPendente() {
   }
 }
 
-function amanha() {
+/** Aviso das 5h: contas de hoje. Aviso das 9h (e testes depois das 9h): contas de amanhã. */
+function diaDoAviso() {
   const d = new Date();
-  d.setDate(d.getDate() + 1);
+  const hoje = d.getHours() < 9;
+  if (!hoje) d.setDate(d.getDate() + 1);
   const p = (n) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  const dia = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  return { dia, hoje, rotulo: `${hoje ? "Vencem hoje" : "Vencem amanhã"} (${p(d.getDate())}/${p(d.getMonth() + 1)})` };
 }
 
 async function mostrar() {
-  const dia = amanha();
+  const { dia, hoje, rotulo } = diaDoAviso();
   const [aviso, l] = await Promise.all([avisoPendente(), ler(dia).catch(() => null)]);
   const opcoes = { icon: "icon-192.png", data: { url: self.registration.scope } };
   const mostradas = [];
@@ -72,12 +75,12 @@ async function mostrar() {
     mostradas.push(self.registration.showNotification("Novas atualizações no seu app", { ...opcoes, body: aviso.corpo, tag: "novidades" }));
   }
   if (l) {
-    mostradas.push(self.registration.showNotification(l.titulo, { ...opcoes, body: l.corpo, tag: `vencimentos-${dia}` }));
+    mostradas.push(self.registration.showNotification(rotulo, { ...opcoes, body: l.corpo, tag: `vencimentos-${dia}-${hoje ? "hoje" : "vespera"}` }));
   }
   // O iPhone exige que todo push mostre uma notificação.
   if (!mostradas.length) {
     mostradas.push(self.registration.showNotification("Lembretes de vencimento ativos ✔", {
-      ...opcoes, body: "Nenhuma conta em aberto vence amanhã.", tag: `vencimentos-${dia}`,
+      ...opcoes, body: hoje ? "Nenhuma conta em aberto vence hoje." : "Nenhuma conta em aberto vence amanhã.", tag: `vencimentos-${dia}`,
     }));
   }
   return Promise.all(mostradas);

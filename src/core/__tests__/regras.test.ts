@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { alternarBaixas } from "../baixas";
 import { aplicarRecorrencia, contasDoEstado } from "../calculo";
-import { cardsDeContas, listaDeContas, marcasPorDia, tituloDaLista } from "../contas";
+import { cardsDeContas, listaDeContas, marcasPorDia, pesquisarItens, tituloDaLista } from "../contas";
 import { importarCsv, lancamentosParaCsv } from "../csv";
 import { calcularDashboard, classificar } from "../dashboard";
 import { date, edate, eomonth, formatarData, isoParaSerial, serialParaIso } from "../datas";
@@ -298,5 +298,18 @@ describe("Melhorias: calendário e código de pagamento", () => {
     expect((volta.dados as Omit<Lancamento, "id">[])[0]).toMatchObject({ codigoPagamento: l.codigoPagamento });
     const antigo = "Data de entrada;Vencimento;Descrição;Tipo;Categoria;Valor;Recorrente\r\n;10/11/2026;Água;Saída;Moradia;80;\r\n";
     expect((importarCsv(antigo).dados as Omit<Lancamento, "id">[])[0]).not.toHaveProperty("codigoPagamento");
+  });
+});
+
+describe("Pesquisa por nome em Contas", () => {
+  it("acha em qualquer data, sem diferenciar maiúsculas e acentos", () => {
+    const c = contasDoEstado(estado([
+      lanc({ descricao: "Conta de Água", vencimento: "2027-03-10" }),
+      lanc({ descricao: "Aluguel", vencimento: "2026-11-10" }),
+      lanc({ descricao: "ÁGUA mineral", vencimento: "2026-01-05" }),
+    ]));
+    expect(pesquisarItens(c.pagar, "agua").map((i) => i.descricao)).toEqual(["ÁGUA mineral", "Conta de Água"]);
+    expect(pesquisarItens(c.pagar, "  ")).toEqual([]);
+    expect(pesquisarItens(c.pagar, "xyz")).toEqual([]);
   });
 });

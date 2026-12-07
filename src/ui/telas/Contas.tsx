@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useApp } from "../../app/estado";
 import { alternarBaixas } from "../../core/baixas";
-import { cardsDeContas, listaDeContas, marcasPorDia, situacaoDoItem, TEXTOS_CONTAS, tituloDaLista, type FiltroContas, type Visualizar } from "../../core/contas";
+import { cardsDeContas, listaDeContas, marcasPorDia, pesquisarItens, situacaoDoItem, TEXTOS_CONTAS, tituloDaLista, type FiltroContas, type Visualizar } from "../../core/contas";
 import { formatarData, hojeDoAparelho, isoParaSerial } from "../../core/datas";
 import { moeda } from "../../core/numeros";
 import { analisarCodigo } from "../../core/pagamento";
@@ -19,7 +19,13 @@ export function Contas({ tipo }: { tipo: TipoBaixa }) {
   const filtro: FiltroContas = { dataEscolhida: f.dataEscolhida ? isoParaSerial(f.dataEscolhida) : null, visualizar: f.visualizar };
   const itens = tipo === "Pagar" ? contas.pagar : contas.receber;
 
-  const lista = useMemo(() => listaDeContas(itens, filtro, contas.hoje), [itens, filtro.dataEscolhida, filtro.visualizar, contas.hoje]);
+  const [busca, setBusca] = useState("");
+  const pesquisando = busca.trim() !== "";
+  // Com texto na pesquisa, a lista mostra as contas com esse nome em qualquer data.
+  const lista = useMemo(
+    () => (pesquisando ? pesquisarItens(itens, busca) : listaDeContas(itens, filtro, contas.hoje)),
+    [itens, filtro.dataEscolhida, filtro.visualizar, contas.hoje, busca, pesquisando],
+  );
   const cards = cardsDeContas(itens, filtro, contas.hoje);
   const marcas = useMemo(() => marcasPorDia(itens), [itens]);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -70,7 +76,14 @@ export function Contas({ tipo }: { tipo: TipoBaixa }) {
         <Card rotulo={t.emAtraso} valor={cards.emAtraso} classe={cards.emAtraso > 0 ? "neg" : ""} />
       </div>
 
-      <Faixa cor="tabela">{tituloDaLista(tipo, filtro)}</Faixa>
+      <label className="campo" style={{ marginTop: 12 }}>
+        <span>Pesquisar pelo nome (todas as datas)</span>
+        <div style={{ display: "flex", gap: 8 }}>
+          <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Ex.: aluguel, internet" autoComplete="off" enterKeyHint="search" />
+          {pesquisando && <button type="button" className="botao" onClick={() => setBusca("")}>Limpar</button>}
+        </div>
+      </label>
+      <Faixa cor="tabela">{pesquisando ? `RESULTADOS PARA "${busca.trim().toUpperCase()}" (todas as datas)` : tituloDaLista(tipo, filtro)}</Faixa>
       <div className="botoes">
         {!varios ? (
           <button className="botao" onClick={() => setVarios(true)} disabled={lista.length === 0}>Marcar vários</button>
@@ -86,7 +99,7 @@ export function Contas({ tipo }: { tipo: TipoBaixa }) {
         <div className="cab" style={{ gridTemplateColumns: COLUNAS }}>
           <span>Marcar ✔</span><span>Descrição</span><span className="num">Valor</span>
         </div>
-        {lista.length === 0 && <div className="vazia">{t.vazio}</div>}
+        {lista.length === 0 && <div className="vazia">{pesquisando ? "Nenhuma conta encontrada com esse nome" : t.vazio}</div>}
         {lista.map((i) => {
           const sel = marcados.has(i.chave);
           return (

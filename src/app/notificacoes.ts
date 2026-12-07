@@ -66,7 +66,7 @@ export async function sincronizarLembretes(cfg: ConfigNotificacoes, lembretes: L
   // Aparelho com convite: o servidor confere o convite e para os lembretes se ele for bloqueado.
   const c = await lerConviteLocal();
   const convite = c && !c.isento ? { codigo: c.codigo, aparelho: c.aparelho, token: c.token } : undefined;
-  await chamar(cfg, "PUT", "", { assinatura: { endpoint: assinatura.endpoint }, horarios: lembretes.map((l) => l.enviarEm), convite });
+  await chamar(cfg, "PUT", "", { assinatura: { endpoint: assinatura.endpoint }, horarios: lembretes.flatMap((l) => l.horarios), convite });
 }
 
 export async function testarNotificacao(cfg: ConfigNotificacoes): Promise<void> {

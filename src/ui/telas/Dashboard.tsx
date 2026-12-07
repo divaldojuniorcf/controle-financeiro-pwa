@@ -54,11 +54,11 @@ export function Dashboard() {
       </div>
       <p className="sec">Data usada: {formatarData(d.dataAnalise)}{ui.dataAnalise ? "" : " (Hoje)"}</p>
 
-      <Faixa cor="escura">DATA ESCOLHIDA</Faixa>
+      <Faixa cor="escura">DO DIA 1 ATÉ {formatarData(d.dataAnalise).slice(0, 5)} (acumulado no mês)</Faixa>
       <div className="cards tres">
-        <Card rotulo="Entradas previstas" valor={d.entradasData} />
-        <Card rotulo="Saídas previstas" valor={d.saidasData} />
-        <CardSaldo rotulo="Saldo da data" valor={d.saldoData} />
+        <Card rotulo="Entradas até a data" valor={d.entradasData} />
+        <Card rotulo="Saídas até a data" valor={d.saidasData} />
+        <CardSaldo rotulo="Saldo até a data" valor={d.saldoData} />
       </div>
 
       <Faixa cor="mes">MÊS ANALISADO</Faixa>
@@ -104,7 +104,7 @@ export function Dashboard() {
       <TabelaApoio
         cabecalho={["Indicador", "Valor"]}
         linhas={[
-          ["Saldo da data de análise", <span className={sinal(d.saldoData)}>{moeda(d.saldoData)}</span>],
+          ["Saldo do dia 1 até a data de análise", <span className={sinal(d.saldoData)}>{moeda(d.saldoData)}</span>],
           ["Saldo do mês analisado", <span className={sinal(d.saldoMes)}>{moeda(d.saldoMes)}</span>],
           ["Contas a pagar vencidas em aberto (até hoje)", moeda(d.pagarVencidasEmAberto)],
           ["Comprometimento da renda no mês (saídas ÷ entradas)", percentual(d.comprometimento)],

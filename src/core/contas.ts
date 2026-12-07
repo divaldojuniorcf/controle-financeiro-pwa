@@ -164,3 +164,14 @@ export function marcasPorDia(itens: ItemConta[]): Map<number, MarcaDia> {
   }
   return marcas;
 }
+
+// ---------- Pesquisa por nome (todas as datas) ----------
+
+const semAcento = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLocaleLowerCase("pt-BR");
+
+/** Contas cujo nome contém o termo (sem diferenciar maiúsculas e acentos), em qualquer data, na ordem da lista. */
+export function pesquisarItens(itens: ItemConta[], termo: string): ItemConta[] {
+  const t = semAcento(termo.trim());
+  if (t === "") return [];
+  return ordenarItens(itens.filter((i) => semAcento(i.descricao).includes(t)));
+}

@@ -9,7 +9,7 @@ import { PIN_VALIDO } from "../../storage/cripto";
 import {
   ativarNotificacoes, desativarNotificacoes, motivoSemSuporte, registrarSituacao, testarNotificacao, useSituacaoLembretes,
 } from "../../app/notificacoes";
-import { DIAS_LEMBRETES, HORA_LEMBRETE } from "../../core/lembretes";
+import { DIAS_LEMBRETES, HORA_LEMBRETE, HORA_LEMBRETE_HOJE } from "../../core/lembretes";
 import { CampoData, CampoNumero, Faixa, Tela } from "../componentes";
 
 /** Nomes que a planilha usa nas regras e não podem mudar. */
@@ -84,8 +84,8 @@ function Lembretes() {
     <>
       <Faixa cor="tabela">Lembretes de vencimento</Faixa>
       <p className="ajuda">
-        Às {HORA_LEMBRETE}h da véspera, uma notificação com os nomes das contas a pagar e a receber que vencem no dia seguinte
-        (sem valores). Funciona com o app fechado. O servidor de lembretes recebe só os horários dos avisos; os nomes ficam no aparelho.
+        Às {HORA_LEMBRETE}h da véspera ("vencem amanhã") e às {HORA_LEMBRETE_HOJE}h do próprio dia ("vencem hoje"), uma notificação com os nomes
+        das contas a pagar e a receber (sem valores). Funciona com o app fechado. O servidor de lembretes recebe só os horários dos avisos; os nomes ficam no aparelho.
       </p>
       {!cfg && semSuporte && <p className="aviso">{semSuporte}</p>}
       {!cfg ? (

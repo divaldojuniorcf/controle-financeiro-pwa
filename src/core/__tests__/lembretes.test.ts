@@ -11,6 +11,8 @@ function item(descricao: string, venc: string, pago = false, valor = 100): ItemC
   };
 }
 
+const h = (a: number, m: number, d: number, hora: number) => new Date(a, m - 1, d, hora, 0).getTime();
+
 describe("Lembretes de vencimento", () => {
   const agora = new Date(2026, 10, 17, 14, 0); // 17/11/2026 14h (horário do aparelho)
 
@@ -20,7 +22,7 @@ describe("Lembretes de vencimento", () => {
     expect(new Date(horarioDoLembrete(isoParaSerial("2027-01-01")))).toEqual(new Date(2026, 11, 31, 9, 0));
   });
 
-  it("uma notificação por dia, a pagar e a receber juntos, sem valores", () => {
+  it("dois avisos por dia de vencimento: 9h da véspera e 5h do próprio dia, a pagar e a receber juntos, sem valores", () => {
     const l = gerarLembretes(
       [item("Aluguel apartamento", "2026-11-20", false, 1800), item("Internet", "2026-11-20"), item("Luz", "2026-11-25")],
       [item("Salário", "2026-11-20", false, 6500)],
@@ -29,27 +31,25 @@ describe("Lembretes de vencimento", () => {
     expect(l.map((x) => x.dia)).toEqual(["2026-11-20", "2026-11-25"]);
     expect(l[0]).toEqual({
       dia: "2026-11-20",
-      enviarEm: new Date(2026, 10, 19, 9, 0).getTime(),
+      horarios: [h(2026, 11, 19, 9), h(2026, 11, 20, 5)],
       titulo: "Vencem amanhã (20/11)",
       corpo: "A pagar: Aluguel apartamento, Internet\nA receber: Salário",
     });
     expect(l.map((x) => x.corpo).join()).not.toMatch(/\d{3}|R\$/);
   });
 
-  it("ignora contas pagas e avisos que já passaram", () => {
-    const l = gerarLembretes(
-      [item("Paga", "2026-11-22", true), item("Hoje", "2026-11-17"), item("Amanhã", "2026-11-18")],
-      [],
-      agora,
-    );
-    // "Amanhã" teria aviso hoje às 9h, que já passou (agora são 14h).
+  it("conta de amanhã com o aviso da véspera já passado: fica só o das 5h", () => {
+    const l = gerarLembretes([item("Amanhã", "2026-11-18")], [], agora);
+    expect(l).toEqual([expect.objectContaining({ dia: "2026-11-18", horarios: [h(2026, 11, 18, 5)] })]);
+  });
+
+  it("ignora contas pagas e dias cujos avisos já passaram", () => {
+    const l = gerarLembretes([item("Paga", "2026-11-22", true), item("Hoje", "2026-11-17")], [], agora);
     expect(l).toEqual([]);
   });
 
   it("depois do pagamento, o dia sem contas em aberto some", () => {
-    const antes = gerarLembretes([item("Luz", "2026-11-25")], [], agora);
-    const depois = gerarLembretes([item("Luz", "2026-11-25", true)], [], agora);
-    expect(antes).toHaveLength(1);
-    expect(depois).toHaveLength(0);
+    expect(gerarLembretes([item("Luz", "2026-11-25")], [], agora)).toHaveLength(1);
+    expect(gerarLembretes([item("Luz", "2026-11-25", true)], [], agora)).toHaveLength(0);
   });
 });
