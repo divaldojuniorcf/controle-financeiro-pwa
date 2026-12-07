@@ -3,7 +3,7 @@
 // Na hora marcada envia um push vazio; o próprio iPhone monta a notificação com os nomes.
 // Convites: cada código libera o app em 1 aparelho; o dono gerencia em /admin.
 import { paginaAdmin } from "./admin";
-import { avisoAtivo, CHAVE_AVISO, novoAviso, type Aviso } from "./avisos";
+import { avisoAtivo, CHAVE_AVISO, novoAviso, versaoNovidadesValida, type Aviso } from "./avisos";
 import { ID_VALIDO, separarVencidos, validarAssinatura, validarHorarios, type Dispositivo } from "./agenda";
 import {
   aplicarAcao, criarConvite, listarConvites, normalizarCodigo, usarConvite, verificarConvite, vincularLembrete,
@@ -142,7 +142,7 @@ async function admin(req: Request, env: Env, caminho: string): Promise<Response>
   }
   if (caminho === "/admin/api/novidades/liberar" && req.method === "POST") {
     const corpo = (await req.json().catch(() => ({}))) as { versao?: unknown; notificar?: unknown; corpo?: unknown };
-    if (typeof corpo.versao !== "string" || !/^d{4}-d{2}-d{2}$/.test(corpo.versao)) return json({ erro: "versão inválida" }, 400, seguro);
+    if (!versaoNovidadesValida(corpo.versao)) return json({ erro: "versão inválida" }, 400, seguro);
     await env.DISPOSITIVOS.put(CHAVE_LIBERADA, corpo.versao);
     const enviados = corpo.notificar === true ? await enviarAviso(env, corpo.corpo) : null;
     return json({ ok: true, enviados }, 200, seguro);

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ATRASO_MAXIMO_MS, separarVencidos, validarAssinatura, validarHorarios } from "./agenda";
 import { autorizacaoVapid, b64url } from "./vapid";
+import { versaoNovidadesValida } from "./avisos";
 
 describe("Agendador", () => {
   const agora = 1_000_000_000_000;
@@ -17,6 +18,15 @@ describe("Agendador", () => {
     expect(validarAssinatura({ endpoint: "https://web.push.apple.com/QWx" })).toEqual({ endpoint: "https://web.push.apple.com/QWx" });
     expect(validarAssinatura({ endpoint: "https://exemplo.com/roubar" })).toBeNull();
     expect(validarAssinatura({ endpoint: "http://web.push.apple.com/x" })).toBeNull();
+  });
+});
+
+describe("Liberar novidades", () => {
+  it("aceita a versão no formato aaaa-mm-dd e recusa o resto", () => {
+    expect(versaoNovidadesValida("2026-12-10")).toBe(true);
+    expect(versaoNovidadesValida("dddd-dd-dd")).toBe(false);
+    expect(versaoNovidadesValida("10/12/2026")).toBe(false);
+    expect(versaoNovidadesValida(20261210)).toBe(false);
   });
 });
 

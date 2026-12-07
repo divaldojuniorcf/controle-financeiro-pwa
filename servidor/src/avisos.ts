@@ -19,6 +19,11 @@ export function novoAviso(corpo: unknown, agora = Date.now()): Aviso {
   return { versao: new Date(agora).toISOString(), corpo: texto || CORPO_PADRAO, criadoEm: agora };
 }
 
+/** Versão das novidades (data aaaa-mm-dd, como em src/app/novidades.json). */
+export function versaoNovidadesValida(v: unknown): v is string {
+  return typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+}
+
 export function avisoAtivo(a: Aviso | null, agora = Date.now()): Aviso | null {
   return a && agora - a.criadoEm <= VALIDADE_AVISO_MS ? a : null;
 }
