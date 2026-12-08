@@ -52,6 +52,7 @@ export function baixasParaCsv(bs: Baixa[]): string {
 const P = {
   hoje: "Data de hoje (vazio = data atual)",
   limite: "Limite de comprometimento da renda",
+  limiteCompra: "Limite do Posso comprar",
   dias: "Dias da projeção de rendimentos",
   meses: "Meses futuros gerados para contas recorrentes",
   catS: "Categoria de saída",
@@ -65,6 +66,7 @@ export function parametrosParaCsv(p: Parametros): string {
     [...CABECALHOS.parametros],
     [P.hoje, dataCsv(p.hojeFixo)],
     [P.limite, numCsv(p.limiteComprometimento)],
+    [P.limiteCompra, numCsv(p.limitePossoComprar ?? null)],
     [P.dias, numCsv(p.diasProjecao)],
     [P.meses, numCsv(p.mesesRecorrencia)],
     [P.cartaoVenc, numCsv(p.cartaoVencimento ?? null)],
@@ -198,6 +200,7 @@ export function importarCsv(texto: string): ResultadoCsv {
           categoriasEntrada: lista(P.catE),
           cartaoVencimento: lerNumero(valor(P.cartaoVenc), P.cartaoVenc),
           cartaoFechamento: lerNumero(valor(P.cartaoFech), P.cartaoFech),
+          limitePossoComprar: lerNumero(valor(P.limiteCompra), P.limiteCompra),
         },
       };
     }

@@ -198,6 +198,22 @@ textarea.codigo {
 .nav button { flex: 0 0 auto; min-width: 74px; padding: 4px 6px; scroll-snap-align: start; white-space: nowrap; }
 
 /* Microfone das contas instantâneas */
-.botao.microfone { min-height: 64px; font-size: 18px; border-radius: 32px; background: var(--cab-tabela); color: #fff; }
-.botao.microfone.ouvindo { background: var(--negativo); border-color: var(--negativo); animation: pulsar 1.2s ease-in-out infinite; }
+/* Microfone das Contas instantâneas: embaixo, à direita, perto do polegar (como no WhatsApp). */
+.barra-microfone {
+  position: fixed; left: 0; right: 0; z-index: 15; display: flex; align-items: center; justify-content: flex-end; gap: 10px;
+  bottom: calc(var(--nav-altura) + env(safe-area-inset-bottom) + 12px); padding: 0 16px; pointer-events: none;
+  max-width: 640px; margin: 0 auto;
+}
+.dica-microfone {
+  background: var(--fundo); border: 1px solid #d0d7de; border-radius: 20px; padding: 8px 14px; font-size: 14px;
+  box-shadow: 0 2px 8px rgba(0,0,0,.12); color: #44505c;
+}
+.dica-microfone.ativa { color: var(--negativo); font-weight: 700; }
+.botao-microfone {
+  pointer-events: auto; width: 72px; height: 72px; border-radius: 50%; border: 0; font-size: 30px;
+  background: var(--cab-tabela); color: #fff; box-shadow: 0 4px 14px rgba(0,0,0,.25);
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none;
+}
+.botao-microfone:disabled { opacity: .6; }
+.botao-microfone.ouvindo { background: var(--negativo); transform: scale(1.15); animation: pulsar 1.2s ease-in-out infinite; }
 @keyframes pulsar { 50% { opacity: .75; } }

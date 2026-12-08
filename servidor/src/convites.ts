@@ -3,7 +3,7 @@ import { sha256Hex } from "./vapid";
 
 export interface KV {
   get(chave: string): Promise<string | null>;
-  put(chave: string, valor: string): Promise<void>;
+  put(chave: string, valor: string, op?: { expirationTtl?: number }): Promise<void>;
   delete(chave: string): Promise<void>;
   list(op: { prefix: string; cursor?: string }): Promise<{ keys: { name: string }[]; list_complete: boolean; cursor?: string }>;
 }

@@ -1,5 +1,15 @@
 [
   {
+    "versao": "2026-12-12",
+    "titulo": "Novidades no seu app",
+    "itens": [
+      "Valores como no app do banco: ao digitar, os números entram pelos centavos e a vírgula aparece sozinha. O teclado é só de números.",
+      "Áudio novo nas Contas instantâneas: segure o botão redondo lá embaixo, fale o que gastou e solte. O app transforma em texto para você conferir.",
+      "Posso comprar?: quando não pode, o app mostra quanto precisaria entrar a mais para comprar já, no Pix e no cartão, mês a mês.",
+      "Parâmetros: agora há dois limites. O do Dashboard (90%) avisa ATENÇÃO; o do Posso comprar? (95%) diz quando não pode comprar. Os dois podem ser mudados."
+    ]
+  },
+  {
     "versao": "2026-12-11",
     "titulo": "Novidades no seu app",
     "itens": [

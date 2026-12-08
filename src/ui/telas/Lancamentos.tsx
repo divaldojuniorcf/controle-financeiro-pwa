@@ -6,7 +6,7 @@ import { moeda } from "../../core/numeros";
 import { analisarCodigo } from "../../core/pagamento";
 import { gerarParcelas, MAX_PARCELAS, semMarcaDeParcela } from "../../core/recorrencia";
 import type { Lancamento } from "../../core/tipos";
-import { CampoData, CampoLista, CampoNumero, CampoTexto, Folha, Tela } from "../componentes";
+import { CampoData, CampoLista, CampoNumero, CampoValor, CampoTexto, Folha, Tela } from "../componentes";
 
 /** `vezes`: quantas parcelas criar (só ao lançar ou duplicar). */
 type Rascunho = Omit<Lancamento, "id"> & { id: string | null; vezes: number | null };
@@ -194,10 +194,10 @@ export function Lancamentos() {
             )}
           </div>
           <CampoLista rotulo="Categoria" valor={editando.categoria} opcoes={["", ...cats]} erro={erros.categoria} onChange={(v) => setEditando({ ...editando, categoria: v })} />
-          <CampoNumero rotulo="Valor" sufixo="R$" valor={editando.valor} erro={erros.valor} onChange={(v) => setEditando({ ...editando, valor: v })} />
+          <CampoValor rotulo="Valor" valor={editando.valor} erro={erros.valor} onChange={(v) => setEditando({ ...editando, valor: v })} />
           {!editando.id && editando.recorrente === "Mensal" && (
             <>
-              <CampoNumero rotulo="Quantas vezes (parcelas)" valor={editando.vezes} erro={erros.vezes} onChange={(v) => setEditando({ ...editando, vezes: v })} />
+              <CampoNumero inteiro rotulo="Quantas vezes (parcelas)" valor={editando.vezes} erro={erros.vezes} onChange={(v) => setEditando({ ...editando, vezes: v })} />
               <p className="sec" style={{ marginTop: -6 }}>{resumoParcelas(editando)}</p>
             </>
           )}

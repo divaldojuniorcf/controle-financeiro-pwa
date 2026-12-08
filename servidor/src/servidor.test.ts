@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ATRASO_MAXIMO_MS, separarVencidos, validarAssinatura, validarHorarios } from "./agenda";
 import { autorizacaoVapid, b64url } from "./vapid";
 import { versaoNovidadesValida } from "./avisos";
+import { base64, chaveDoContador, TAMANHO_MAXIMO, textoDaTranscricao, validarAudio } from "./transcricao";
 
 describe("Agendador", () => {
   const agora = 1_000_000_000_000;
@@ -46,5 +47,24 @@ describe("VAPID", () => {
       { name: "ECDSA", hash: "SHA-256" }, par.publicKey, Buffer.from(sig!, "base64url"), new TextEncoder().encode(`${cab}.${corpo}`),
     );
     expect(ok).toBe(true);
+  });
+});
+
+describe("Transcrição do áudio", () => {
+  it("aceita áudio do iPhone e do Chrome; recusa vazio, grande demais ou outro tipo", () => {
+    expect(validarAudio("audio/mp4", 1000)).toEqual({ ok: true });
+    expect(validarAudio("audio/webm;codecs=opus", 1000)).toEqual({ ok: true });
+    expect(validarAudio("text/plain", 1000)).toMatchObject({ ok: false, status: 415 });
+    expect(validarAudio("audio/mp4", 0)).toMatchObject({ ok: false, status: 400 });
+    expect(validarAudio("audio/mp4", TAMANHO_MAXIMO + 1)).toMatchObject({ ok: false, status: 413 });
+  });
+  it("codifica em base64 em blocos e limpa o texto do modelo", () => {
+    const grande = new Uint8Array(100_000).map((_, i) => i % 256);
+    expect(Buffer.from(base64(grande), "base64").equals(Buffer.from(grande))).toBe(true);
+    expect(textoDaTranscricao({ text: "  abasteci 50 reais\n no Pix " })).toBe("abasteci 50 reais no Pix");
+    expect(textoDaTranscricao(null)).toBe("");
+  });
+  it("contador diário por aparelho", () => {
+    expect(chaveDoContador("abc", Date.UTC(2026, 11, 8, 15))).toBe("t:abc:2026-12-08");
   });
 });

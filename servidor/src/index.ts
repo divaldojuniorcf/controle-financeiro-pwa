@@ -10,6 +10,7 @@ import {
   type AcaoAdmin, type KV,
 } from "./convites";
 import { autorizacaoVapid, sha256Hex } from "./vapid";
+import { base64, chaveDoContador, DICA, LIMITE_DIARIO, MODELO, textoDaTranscricao, validarAudio } from "./transcricao";
 
 interface Env {
   DISPOSITIVOS: KV;
@@ -18,6 +19,7 @@ interface Env {
   ADMIN_SENHA: string; // segredo: senha da página /admin
   ORIGENS: string; // origens permitidas, separadas por vírgula
   ASSUNTO: string; // "sub" do VAPID e endereço do app
+  AI: { run(modelo: string, entrada: Record<string, unknown>): Promise<unknown> }; // Workers AI (transcrição)
 }
 
 const PREFIXO = "d:";
@@ -29,7 +31,7 @@ function cors(req: Request, env: Env): Record<string, string> {
     ? {
         "Access-Control-Allow-Origin": origem,
         "Access-Control-Allow-Methods": "PUT, DELETE, POST, OPTIONS",
-        "Access-Control-Allow-Headers": "Content-Type, Authorization",
+        "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Convite, X-Aparelho",
         "Access-Control-Max-Age": "86400",
         Vary: "Origin",
       }
@@ -174,6 +176,29 @@ export default {
     if (caminho === "/convites/verificar" && req.method === "POST") {
       const corpo = (await req.json().catch(() => ({}))) as CredencialConvite;
       return json({ situacao: await conviteValido(env, corpo) }, 200, h);
+    }
+
+    // ---------- transcrição do áudio (Contas instantâneas); nada é guardado ----------
+    if (caminho === "/transcrever" && req.method === "POST") {
+      const credencial = {
+        codigo: req.headers.get("X-Convite") ?? undefined,
+        aparelho: req.headers.get("X-Aparelho") ?? undefined,
+        token: (req.headers.get("Authorization") ?? "").replace(/^Bearer /, ""),
+      };
+      if ((await conviteValido(env, credencial)) !== "ok") return json({ erro: "convite inválido" }, 403, h);
+      const audio = new Uint8Array(await req.arrayBuffer());
+      const v = validarAudio(req.headers.get("Content-Type"), audio.length);
+      if (!v.ok) return json({ erro: v.erro }, v.status, h);
+      const chave = chaveDoContador(credencial.aparelho!);
+      const usados = Number((await env.DISPOSITIVOS.get(chave)) ?? 0);
+      if (usados >= LIMITE_DIARIO) return json({ erro: "limite diário de áudios atingido" }, 429, h);
+      await env.DISPOSITIVOS.put(chave, String(usados + 1), { expirationTtl: 2 * 86_400 });
+      try {
+        const r = await env.AI.run(MODELO, { audio: base64(audio), language: "pt", initial_prompt: DICA, vad_filter: true });
+        return json({ texto: textoDaTranscricao(r) }, 200, { ...h, "Cache-Control": "no-store" });
+      } catch {
+        return json({ erro: "falha na transcrição" }, 502, h);
+      }
     }
 
     // ---------- novidades liberadas (lido pelo app ao abrir) ----------

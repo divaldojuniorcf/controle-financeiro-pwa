@@ -109,6 +109,7 @@ export function importarDados(json: unknown, novoId: () => string): { estado: Es
     categoriasEntrada: Array.isArray(p.categoriasEntrada) ? p.categoriasEntrada.map(texto) : PARAMETROS_PADRAO.categoriasEntrada,
     cartaoVencimento: dia(p.cartaoVencimento),
     cartaoFechamento: dia(p.cartaoFechamento),
+    limitePossoComprar: numero(p.limitePossoComprar, "Limite do Posso comprar"),
   };
 
   return {

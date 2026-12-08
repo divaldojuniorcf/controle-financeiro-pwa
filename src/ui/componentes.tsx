@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { MarcaDia } from "../core/contas";
 import { lerNumero } from "../core/csv";
 import { date, diaDaSemana, eomonth, formatarData, isoParaSerial, nomeDoMes, serialParaIso } from "../core/datas";
+import { textoDoValor, valorDosDigitos } from "../core/moeda";
 import { moedaCard } from "../core/numeros";
 import type { DataISO } from "../core/tipos";
 
@@ -82,10 +83,37 @@ export function CampoLista({
   );
 }
 
-/** Número com vírgula decimal e teclado numérico do iPhone. `escala` 100 mostra 0,135 como 13,5. */
+/** Valor em R$ como em app de banco: teclado só de números, vírgula e centavos automáticos (src/core/moeda.ts). */
+export function CampoValor({
+  rotulo, valor, onChange, erro,
+}: { rotulo: string; valor: number | null; onChange: (v: number | null) => void; erro?: string }) {
+  const fimDoTexto = (e: { currentTarget: HTMLInputElement }) => {
+    const el = e.currentTarget;
+    requestAnimationFrame(() => el.setSelectionRange(el.value.length, el.value.length));
+  };
+  return (
+    <label className="campo">
+      <span>{rotulo} (R$)</span>
+      <input
+        type="text"
+        inputMode="numeric"
+        pattern="[0-9]*"
+        autoComplete="off"
+        placeholder="0,00"
+        value={textoDoValor(valor)}
+        onFocus={fimDoTexto}
+        onClick={fimDoTexto}
+        onChange={(e) => onChange(valorDosDigitos(e.target.value))}
+      />
+      {erro && <span className="erro-campo">{erro}</span>}
+    </label>
+  );
+}
+
+/** Número com vírgula decimal e teclado numérico do iPhone. `escala` 100 mostra 0,135 como 13,5. `inteiro`: teclado só de números. */
 export function CampoNumero({
-  rotulo, valor, onChange, erro, escala = 1, sufixo,
-}: { rotulo: string; valor: number | null; onChange: (v: number | null) => void; erro?: string; escala?: number; sufixo?: string }) {
+  rotulo, valor, onChange, erro, escala = 1, sufixo, inteiro,
+}: { rotulo: string; valor: number | null; onChange: (v: number | null) => void; erro?: string; escala?: number; sufixo?: string; inteiro?: boolean }) {
   const paraTexto = (v: number | null) => (v === null ? "" : String(Number((v * escala).toPrecision(12))).replace(".", ","));
   const [texto, setTexto] = useState(paraTexto(valor));
   const [invalido, setInvalido] = useState(false);
@@ -105,7 +133,8 @@ export function CampoNumero({
       <span>{rotulo}{sufixo ? ` (${sufixo})` : ""}</span>
       <input
         type="text"
-        inputMode="decimal"
+        inputMode={inteiro ? "numeric" : "decimal"}
+        pattern={inteiro ? "[0-9]*" : undefined}
         value={texto}
         onChange={(e) => {
           setTexto(e.target.value);

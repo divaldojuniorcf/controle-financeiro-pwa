@@ -100,14 +100,15 @@ importar um backup.
 
 ### Contas instantâneas e Posso comprar?
 
-- **Contas instantâneas:** toque e fale (ou use o microfone do teclado) o que gastou. O app entende valor, forma de
+- **Contas instantâneas:** segure o botão enquanto fala o que gastou e solte no fim (como no WhatsApp), ou digite. O app entende valor, forma de
   pagamento e categoria (`src/core/fala.ts`), mostra para conferir e salva: à vista entra como paga (✔) em
-  Contas Pagas; no cartão, entra em aberto na fatura (dias do cartão em Parâmetros). O reconhecimento de voz é o do
-  iPhone (o áudio é processado pela Apple, como no ditado); os dados financeiros não saem do aparelho.
-- **Posso comprar?:** simula a compra nos lançamentos cadastrados (`src/core/possoComprar.ts`). Pode comprar se o
-  diagnóstico continuar "CONTAS EM CONTROLE": à vista, na data da compra; no cartão, em cada mês das parcelas (a
-  partir do mês seguinte). Se não puder, procura a primeira data possível no próximo ano. Contas vencidas em aberto
-  impedem qualquer data até serem pagas.
+  Contas Pagas; no cartão, entra em aberto na fatura (dias do cartão em Parâmetros). O áudio vai para o servidor
+  (`servidor/src/transcricao.ts`, Workers AI / Whisper), que devolve só o texto e não guarda nada; só aparelhos com
+  convite podem usar (até 150 áudios por dia). O resto dos dados financeiros não sai do aparelho.
+- **Posso comprar?:** simula a compra nos lançamentos cadastrados (`src/core/possoComprar.ts`). Não pode se as saídas do
+  mês chegarem ao limite do Posso comprar (Parâmetros, padrão 95%) ou, no Pix, se o saldo do dia 1 até a compra ficar
+  negativo. No cartão, confere cada mês das parcelas. Se não puder, diz a primeira data possível e quanto a renda
+  precisaria aumentar (no Pix e no cartão). Contas vencidas em aberto não impedem: aparecem como observação.
 
 ## 4. Backup
 

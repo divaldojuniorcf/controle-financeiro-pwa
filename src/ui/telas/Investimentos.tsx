@@ -3,7 +3,7 @@ import { novoId, useApp } from "../../app/estado";
 import { formatarData } from "../../core/datas";
 import { moeda, percentual } from "../../core/numeros";
 import type { Investimento } from "../../core/tipos";
-import { CampoData, CampoNumero, CampoTexto, Card, Faixa, Folha, Tela } from "../componentes";
+import { CampoData, CampoNumero, CampoValor, CampoTexto, Card, Faixa, Folha, Tela } from "../componentes";
 
 type Rascunho = Omit<Investimento, "id"> & { id: string | null };
 
@@ -92,7 +92,7 @@ export function Investimentos() {
           <CampoData rotulo="Data do aporte" valor={editando.dataAporte} erro={erros.dataAporte} onChange={(v) => setEditando({ ...editando, dataAporte: v })} />
           <CampoTexto rotulo="Ativo" valor={editando.ativo} erro={erros.ativo} onChange={(v) => setEditando({ ...editando, ativo: v })} />
           <div className="linha-campos">
-            <CampoNumero rotulo="Valor investido" sufixo="R$" valor={editando.valorInvestido} erro={erros.valorInvestido} onChange={(v) => setEditando({ ...editando, valorInvestido: v })} />
+            <CampoValor rotulo="Valor investido" valor={editando.valorInvestido} erro={erros.valorInvestido} onChange={(v) => setEditando({ ...editando, valorInvestido: v })} />
             <CampoNumero rotulo="Rentabilidade a.a." sufixo="%" escala={100} valor={editando.rentabilidadeAA} erro={erros.rentabilidadeAA} onChange={(v) => setEditando({ ...editando, rentabilidadeAA: v })} />
           </div>
           <CampoData rotulo="Data de resgate (opcional)" valor={editando.dataResgate} erro={erros.dataResgate} onChange={(v) => setEditando({ ...editando, dataResgate: v })} />

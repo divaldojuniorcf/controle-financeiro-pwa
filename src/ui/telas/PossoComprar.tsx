@@ -3,8 +3,11 @@ import { novoId, useApp } from "../../app/estado";
 import { categoriasDoTipo } from "../../core/dashboard";
 import { formatarData, hojeDoAparelho } from "../../core/datas";
 import { moeda } from "../../core/numeros";
-import { CATEGORIA_COMPRA, lancamentosDaCompra, possoComprar, valoresDasParcelas, type Resposta, type Simulacao } from "../../core/possoComprar";
-import { Aviso, CampoData, CampoLista, CampoNumero, CampoTexto, Tela } from "../componentes";
+import {
+  CATEGORIA_COMPRA, frasesDasSugestoes, lancamentosDaCompra, limitePossoComprar, observacaoVencidas, possoComprar, valoresDasParcelas,
+  type Resposta, type Simulacao,
+} from "../../core/possoComprar";
+import { Aviso, CampoData, CampoLista, CampoNumero, CampoValor, CampoTexto, Tela } from "../componentes";
 
 const FORMAS = { vista: "À vista (dinheiro, Pix, débito)", cartao: "Cartão de crédito ou a prazo" } as const;
 
@@ -52,18 +55,18 @@ export function PossoComprar() {
   return (
     <Tela
       titulo="Posso comprar?"
-      ajuda="Simula a compra nas suas contas cadastradas. Pode comprar se o diagnóstico continuar em CONTAS EM CONTROLE (saldo positivo e saídas até o limite de comprometimento). Só entram os lançamentos já cadastrados: lance as entradas dos próximos meses (como o salário) para o resultado valer."
+      ajuda={`Simula a compra nas suas contas cadastradas. Não pode se as saídas do mês chegarem a ${Math.round(limitePossoComprar(estado.parametros) * 100)}% das entradas (limite em Parâmetros) ou, no Pix, se faltar dinheiro na data. Só entram os lançamentos já cadastrados: lance as entradas dos próximos meses (como o salário) para o resultado valer.`}
     >
       <CampoTexto rotulo="Produto" valor={sim.produto} onChange={(v) => mudar({ produto: v })} />
       <div className="linha-campos">
-        <CampoNumero rotulo="Valor" sufixo="R$" valor={sim.valor || null} onChange={(v) => mudar({ valor: v ?? 0 })} />
+        <CampoValor rotulo="Valor" valor={sim.valor || null} onChange={(v) => mudar({ valor: v ?? 0 })} />
         <CampoData rotulo="Data da compra" valor={sim.data} onChange={(v) => mudar({ data: v ?? hojeDoAparelho() })} />
       </div>
       <CampoLista rotulo="Como vai pagar" valor={FORMAS[sim.forma]} opcoes={Object.values(FORMAS)}
         onChange={(v) => mudar({ forma: v === FORMAS.cartao ? "cartao" : "vista", parcelas: v === FORMAS.cartao ? Math.max(1, sim.parcelas) : 1 })} />
       {sim.forma === "cartao" && (
         <>
-          <CampoNumero rotulo="Parcelas" valor={sim.parcelas} onChange={(v) => mudar({ parcelas: v ?? 1 })} />
+          <CampoNumero inteiro rotulo="Parcelas" valor={sim.parcelas} onChange={(v) => mudar({ parcelas: v ?? 1 })} />
           {parcela !== null && (
             <p className="sec" style={{ marginTop: -6 }}>
               {sim.parcelas} × {moeda(parcela ?? 0)}, a partir do mês seguinte à compra (o app confere cada um desses meses).
@@ -84,8 +87,8 @@ export function PossoComprar() {
           <div className="forte" style={{ fontSize: 18 }}>{resposta.pode ? "✅ Pode comprar" : "❌ Não pode comprar"}</div>
           {resposta.pode ? (
             <p style={{ margin: "6px 0 0" }}>
-              Com a compra, suas contas continuam em controle
-              {sim.forma === "vista" ? ` em ${formatarData(sim.data)}` : ` nos próximos ${sim.parcelas} meses`}.
+              Com a compra, as saídas ficam abaixo de {Math.round(limitePossoComprar(estado.parametros) * 100)}% da renda
+              {sim.forma === "vista" ? ` e o saldo não fica negativo em ${formatarData(sim.data)}` : ` nos próximos ${sim.parcelas} meses`}.
             </p>
           ) : (
             <>
@@ -93,14 +96,21 @@ export function PossoComprar() {
               <p className="forte" style={{ margin: "6px 0 0" }}>
                 {resposta.aPartirDe
                   ? `Poderá comprar a partir de ${formatarData(resposta.aPartirDe)}.`
-                  : resposta.vencidasEmAberto > 0
-                    ? "Pague as contas vencidas em aberto e consulte de novo."
-                    : "Não encontrei uma data no próximo ano com as contas cadastradas. Confira se as entradas dos próximos meses estão lançadas."}
+                  : "Não encontrei uma data no próximo ano com as contas cadastradas. Confira se as entradas dos próximos meses estão lançadas."}
               </p>
             </>
           )}
         </div>
       )}
+      {resposta && !resposta.pode && resposta.sugestoes.length > 0 && (
+        <div className="card" style={{ marginTop: 8 }}>
+          <div className="rotulo">Para comprar em {formatarData(sim.data)}, quanto a renda precisaria aumentar</div>
+          <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
+            {frasesDasSugestoes(resposta, sim, limitePossoComprar(estado.parametros)).map((f, k) => <li key={k} style={{ marginBottom: 6 }}>{f}</li>)}
+          </ul>
+        </div>
+      )}
+      {resposta && observacaoVencidas(resposta) && <p className="aviso" style={{ marginTop: 8 }}>{observacaoVencidas(resposta)}</p>}
       {resposta && (
         <div className="botoes" style={{ marginTop: 8 }}>
           <button className="botao" onClick={lancar}>

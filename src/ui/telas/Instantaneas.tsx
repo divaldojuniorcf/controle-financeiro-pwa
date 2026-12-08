@@ -8,23 +8,8 @@ import { entenderGasto, ROTULO_FORMA, type FormaPagamento } from "../../core/fal
 import { moeda } from "../../core/numeros";
 import { vencimentoDaFatura } from "../../core/possoComprar";
 import type { Lancamento } from "../../core/tipos";
-import { Aviso, CampoLista, CampoNumero, CampoTexto, Faixa, Tela } from "../componentes";
-
-// Reconhecimento de voz do navegador (no iPhone, o do próprio sistema; o áudio é processado pela Apple).
-interface Reconhecedor {
-  lang: string;
-  interimResults: boolean;
-  continuous: boolean;
-  start(): void;
-  stop(): void;
-  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null;
-  onerror: ((e: { error: string }) => void) | null;
-  onend: (() => void) | null;
-}
-type ClasseReconhecedor = new () => Reconhecedor;
-const Reconhecimento: ClasseReconhecedor | undefined =
-  (window as unknown as { SpeechRecognition?: ClasseReconhecedor; webkitSpeechRecognition?: ClasseReconhecedor }).SpeechRecognition ??
-  (window as unknown as { webkitSpeechRecognition?: ClasseReconhecedor }).webkitSpeechRecognition;
+import { DURACAO_MAXIMA_MS, Gravacao, gravacaoDisponivel, transcrever } from "../../app/transcricao";
+import { Aviso, CampoLista, CampoNumero, CampoValor, CampoTexto, Faixa, Tela } from "../componentes";
 
 const FORMAS: FormaPagamento[] = ["dinheiro", "pix", "debito", "cartao"];
 
@@ -40,12 +25,18 @@ export function Instantaneas() {
   const p = estado.parametros;
   const categorias = categoriasDoTipo(p, "Saída");
   const [texto, setTexto] = useState("");
-  const [ouvindo, setOuvindo] = useState(false);
+  // parado → gravando (botão pressionado) → transcrevendo (enviado ao servidor)
+  const [fase, setFase] = useState<"parado" | "gravando" | "transcrevendo">("parado");
+  const [segundos, setSegundos] = useState(0);
   const [rascunho, setRascunho] = useState<Rascunho | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const fecharAviso = useCallback(() => setAviso(null), []);
-  const rec = useRef<Reconhecedor | null>(null);
+  const gravacao = useRef<Gravacao | null>(null);
+  /** O dedo ainda está no botão (o iPhone pode pedir o microfone no meio do toque). */
+  const pressionado = useRef(false);
+  const limite = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const podeGravar = gravacaoDisponivel();
   const hoje = hojeDoAparelho();
 
   function entender(frase: string) {
@@ -54,46 +45,62 @@ export function Instantaneas() {
     setRascunho({ descricao: g.descricao, valor: g.valor, forma: g.forma ?? "dinheiro", categoria: g.categoria ?? categorias[0] ?? "" });
   }
 
-  function falar() {
+  async function apertar() {
+    if (fase !== "parado") return;
     setErro(null);
-    if (!Reconhecimento) return;
-    if (ouvindo) {
-      rec.current?.stop();
-      return;
+    pressionado.current = true;
+    const g = new Gravacao();
+    try {
+      await g.comecar();
+    } catch {
+      pressionado.current = false;
+      return setErro("O microfone não foi liberado. Libere em Ajustes do iPhone ou use o microfone do teclado (abaixo).");
     }
-    const r = new Reconhecimento();
-    r.lang = "pt-BR";
-    r.interimResults = true;
-    r.continuous = false;
-    let final = "";
-    r.onresult = (e) => {
-      const partes = Array.from(e.results).map((x) => x[0]?.transcript ?? "");
-      final = partes.join(" ");
-      setTexto(final);
-    };
-    r.onerror = (e) => {
-      setErro(e.error === "not-allowed" || e.error === "service-not-allowed"
-        ? "O microfone não foi liberado. Use o microfone do teclado (abaixo) ou libere em Ajustes do iPhone."
-        : "Não entendi o áudio. Tente de novo ou digite.");
-    };
-    r.onend = () => {
-      setOuvindo(false);
-      rec.current = null;
-      entender(final);
-    };
-    rec.current = r;
+    if (!pressionado.current) {
+      // Soltou enquanto o iPhone pedia o microfone: agora ele está liberado.
+      g.cancelar();
+      return setErro("Microfone liberado. Agora segure o botão enquanto fala e solte no fim.");
+    }
+    gravacao.current = g;
     setTexto("");
     setRascunho(null);
-    setOuvindo(true);
+    setSegundos(0);
+    setFase("gravando");
+    limite.current = setTimeout(() => void soltar(), DURACAO_MAXIMA_MS);
+  }
+
+  async function soltar() {
+    pressionado.current = false;
+    if (limite.current) clearTimeout(limite.current);
+    const g = gravacao.current;
+    if (!g) return;
+    gravacao.current = null;
+    const r = await g.parar();
+    if (!r) {
+      setFase("parado");
+      return setErro("Segure o botão enquanto fala e solte quando terminar.");
+    }
+    setFase("transcrevendo");
     try {
-      r.start();
-    } catch {
-      setOuvindo(false);
-      setErro("Não foi possível usar o microfone aqui. Use o microfone do teclado (abaixo).");
+      const frase = await transcrever(r.audio);
+      setTexto(frase);
+      entender(frase);
+    } catch (x) {
+      setErro((x as Error).message);
+    } finally {
+      setFase("parado");
     }
   }
 
-  useEffect(() => () => rec.current?.stop(), []);
+  useEffect(() => {
+    if (fase !== "gravando") return;
+    const t = setInterval(() => setSegundos((s) => s + 1), 1000);
+    return () => clearInterval(t);
+  }, [fase]);
+  useEffect(() => () => {
+    if (limite.current) clearTimeout(limite.current);
+    gravacao.current?.cancelar();
+  }, []);
 
   const precisaCartao = rascunho?.forma === "cartao" && !p.cartaoVencimento;
   const vencFatura = rascunho?.forma === "cartao" && p.cartaoVencimento
@@ -137,17 +144,10 @@ export function Instantaneas() {
   return (
     <Tela
       titulo="Contas instantâneas"
-      ajuda={"Fale o que gastou, por exemplo: \"abasteci 50 reais no dinheiro, coloque na categoria transporte\". Confira e salve: à vista entra direto em Contas Pagas; no cartão, entra na fatura."}
+      ajuda={"Segure o botão e fale o que gastou, por exemplo: \"abasteci 50 reais no dinheiro, coloque na categoria transporte\". Confira e salve: à vista entra direto em Contas Pagas; no cartão, entra na fatura."}
     >
-      {Reconhecimento && (
-        <div className="botoes">
-          <button className={`botao microfone${ouvindo ? " ouvindo" : ""}`} onClick={falar}>
-            {ouvindo ? "● Ouvindo… toque para parar" : "🎤 Toque e fale"}
-          </button>
-        </div>
-      )}
       <label className="campo">
-        <span>{Reconhecimento ? "Ou digite / use o microfone do teclado" : "Toque no campo e use o microfone 🎤 do teclado para falar"}</span>
+        <span>{podeGravar ? "Ou digite / use o microfone do teclado" : "Toque no campo e use o microfone 🎤 do teclado para falar"}</span>
         <textarea className="codigo" style={{ fontFamily: "inherit", fontSize: 16 }} value={texto} onChange={(e) => setTexto(e.target.value)}
           placeholder="abasteci 50 reais no dinheiro, categoria transporte" />
       </label>
@@ -161,7 +161,7 @@ export function Instantaneas() {
           <div className="rotulo">Confira antes de salvar</div>
           <CampoTexto rotulo="Descrição" valor={rascunho.descricao} onChange={(v) => setRascunho({ ...rascunho, descricao: v })} />
           <div className="linha-campos">
-            <CampoNumero rotulo="Valor" sufixo="R$" valor={rascunho.valor} onChange={(v) => setRascunho({ ...rascunho, valor: v })} />
+            <CampoValor rotulo="Valor" valor={rascunho.valor} onChange={(v) => setRascunho({ ...rascunho, valor: v })} />
             <CampoLista rotulo="Pagamento" valor={ROTULO_FORMA[rascunho.forma]} opcoes={FORMAS.map((f) => ROTULO_FORMA[f])}
               onChange={(v) => setRascunho({ ...rascunho, forma: FORMAS.find((f) => ROTULO_FORMA[f] === v) ?? "dinheiro" })} />
           </div>
@@ -170,9 +170,9 @@ export function Instantaneas() {
             <div className="aviso">
               Para lançar na fatura, informe os dias do seu cartão (ficam salvos em Parâmetros):
               <div className="linha-campos" style={{ marginTop: 8 }}>
-                <CampoNumero rotulo="Dia do vencimento" valor={p.cartaoVencimento ?? null}
+                <CampoNumero inteiro rotulo="Dia do vencimento" valor={p.cartaoVencimento ?? null}
                   onChange={(v) => alterarEstado((s) => ({ ...s, parametros: { ...s.parametros, cartaoVencimento: v && v >= 1 && v <= 31 ? Math.trunc(v) : null } }))} />
-                <CampoNumero rotulo="Dia do fechamento" valor={p.cartaoFechamento ?? null}
+                <CampoNumero inteiro rotulo="Dia do fechamento" valor={p.cartaoFechamento ?? null}
                   onChange={(v) => alterarEstado((s) => ({ ...s, parametros: { ...s.parametros, cartaoFechamento: v && v >= 1 && v <= 31 ? Math.trunc(v) : null } }))} />
               </div>
             </div>
@@ -203,6 +203,28 @@ export function Instantaneas() {
           </div>
         ))}
       </div>
+      {podeGravar && (
+        <>
+          {/* Espaço para a barra do microfone não cobrir o fim da lista. */}
+          <div style={{ height: 96 }} />
+          <div className="barra-microfone">
+            <span className={`dica-microfone${fase !== "parado" ? " ativa" : ""}`}>
+              {fase === "gravando" ? `● Gravando ${segundos}s… solte para terminar` : fase === "transcrevendo" ? "Transcrevendo…" : "Segure para falar"}
+            </span>
+            <button
+              className={`botao-microfone${fase === "gravando" ? " ouvindo" : ""}`}
+              aria-label="Segure para falar"
+              disabled={fase === "transcrevendo"}
+              onPointerDown={(e) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); void apertar(); }}
+              onPointerUp={() => void soltar()}
+              onPointerCancel={() => void soltar()}
+              onContextMenu={(e) => e.preventDefault()}
+            >
+              🎤
+            </button>
+          </div>
+        </>
+      )}
       <Aviso texto={aviso} aoFechar={fecharAviso} />
     </Tela>
   );

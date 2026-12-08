@@ -3,6 +3,7 @@ import { useApp } from "../../app/estado";
 import { aplicarCsv, exportarCsv, exportarJson, lerJson, resumoDaImportacao } from "../../app/transferencia";
 import { LINHAS_CATEGORIAS_ENTRADA, LINHAS_CATEGORIAS_SAIDA } from "../../core/dashboard";
 import { formatarData, hojeDoAparelho } from "../../core/datas";
+import { limitePossoComprar } from "../../core/possoComprar";
 import type { Parametros as P } from "../../core/tipos";
 import { escolherArquivo } from "../../storage/arquivos";
 import { PIN_VALIDO } from "../../storage/cripto";
@@ -288,16 +289,18 @@ export function Parametros() {
       {p.hojeFixo !== null && (
         <CampoData rotulo="Data fixa usada como Hoje" valor={p.hojeFixo} onChange={(v) => mudar({ hojeFixo: v ?? hojeDoAparelho() })} />
       )}
-      <CampoNumero rotulo="Limite de comprometimento da renda (saídas ÷ entradas)" sufixo="%" escala={100}
+      <CampoNumero rotulo="Limite do Dashboard: acima dele, ATENÇÃO (saídas ÷ entradas)" sufixo="%" escala={100}
         valor={p.limiteComprometimento} onChange={(v) => v !== null && mudar({ limiteComprometimento: v })} />
-      <CampoNumero rotulo="Dias da projeção de rendimentos" valor={p.diasProjecao} onChange={(v) => v !== null && mudar({ diasProjecao: v })} />
+      <CampoNumero rotulo="Limite do Posso comprar?: a partir dele, não pode" sufixo="%" escala={100}
+        valor={limitePossoComprar(p)} onChange={(v) => v !== null && mudar({ limitePossoComprar: v })} />
+      <CampoNumero inteiro rotulo="Dias da projeção de rendimentos" valor={p.diasProjecao} onChange={(v) => v !== null && mudar({ diasProjecao: v })} />
 
       <Faixa cor="tabela">Cartão de crédito</Faixa>
       <p className="ajuda">Compras no cartão (em Contas instantâneas e no Posso comprar?) entram na fatura: as feitas até o fechamento vencem no próximo vencimento; depois do fechamento, na fatura seguinte.</p>
       <div className="linha-campos">
-        <CampoNumero rotulo="Dia do vencimento da fatura" valor={p.cartaoVencimento ?? null}
+        <CampoNumero inteiro rotulo="Dia do vencimento da fatura" valor={p.cartaoVencimento ?? null}
           onChange={(v) => mudar({ cartaoVencimento: v && v >= 1 && v <= 31 ? Math.trunc(v) : null })} />
-        <CampoNumero rotulo="Dia do fechamento (opcional)" valor={p.cartaoFechamento ?? null}
+        <CampoNumero inteiro rotulo="Dia do fechamento (opcional)" valor={p.cartaoFechamento ?? null}
           onChange={(v) => mudar({ cartaoFechamento: v && v >= 1 && v <= 31 ? Math.trunc(v) : null })} />
       </div>
       <p className="sec" style={{ marginTop: -6 }}>Sem o dia do fechamento, o app considera 7 dias antes do vencimento.</p>

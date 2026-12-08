@@ -19,3 +19,7 @@ ASSUNTO = "https://divaldojuniorcf.github.io/controle-financeiro-pwa/"
 ORIGENS = "https://divaldojuniorcf.github.io,http://localhost:5173,https://localhost:5173,https://192.168.3.20:5173"
 
 # Segredo (não fica aqui): VAPID_PRIVADA, enviado com `npx wrangler secret bulk .segredos.json`.
+
+# Workers AI: transcreve o áudio das Contas instantâneas (Whisper). O áudio não é guardado.
+[ai]
+binding = "AI"

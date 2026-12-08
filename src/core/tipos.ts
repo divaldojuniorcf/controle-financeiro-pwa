@@ -45,7 +45,10 @@ export interface Baixa {
 export interface Parametros {
   /** null = data atual do aparelho (como HOJE() na planilha). */
   hojeFixo: DataISO | null;
+  /** Limite do Dashboard: acima dele, ATENÇÃO. */
   limiteComprometimento: number;
+  /** Limite do "Posso comprar?": a partir dele, não pode (vazio = 95%). */
+  limitePossoComprar?: number | null;
   diasProjecao: number;
   /** null ou inválido = 1, como na macro. */
   mesesRecorrencia: number | null;
