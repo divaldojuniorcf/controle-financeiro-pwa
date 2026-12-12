@@ -8,9 +8,10 @@ import type { Dashboard } from "../core/dashboard";
 import { nomeDoMes } from "../core/datas";
 import { fixo, moeda, percentual } from "../core/numeros";
 
-// Paleta do ícone (preto, grafite e cinzas), alternando claro e escuro para as fatias se distinguirem.
-const TEMA = ["#2A2D31", "#A7ADB0", "#5F6368", "#D5D8DA", "#7C8287", "#44474A"];
-const TEMA_ESCURO = ["#111214", "#7C8287", "#3C4043", "#A7ADB0", "#5F6368", "#2A2D31"];
+// Cores dos gráficos (a usuária pediu gráficos coloridos; o resto do app fica em preto e cinza).
+// Seis cores vivas bem diferentes entre si e, depois, as mesmas em tom mais escuro.
+const TEMA = ["#378ADD", "#EF9F27", "#1D9E75", "#D4537E", "#7F77DD", "#D85A30"];
+const TEMA_ESCURO = ["#185FA5", "#BA7517", "#0F6E56", "#993556", "#534AB7", "#993C1D"];
 const PIZZA = [...TEMA, ...TEMA_ESCURO];
 const ENTRADAS = "#548235";
 const SAIDAS = "#C00000";
@@ -155,7 +156,7 @@ export function GraficoSituacao({ d }: { d: Dashboard }) {
         <YAxis tick={EIXO} tickFormatter={milhar} width={56} axisLine={false} tickLine={false} />
         <Tooltip formatter={dicaMoeda} cursor={{ fill: "rgba(21,96,130,.08)" }} />
         <Legend verticalAlign="bottom" wrapperStyle={LEGENDA} />
-        <Bar dataKey="Baixado" stackId="s" fill={TEMA[0]} stroke="#fff" strokeWidth={1} />
+        <Bar dataKey="Baixado" stackId="s" fill={TEMA[2]} stroke="#fff" strokeWidth={1} />
         <Bar dataKey="Em aberto" stackId="s" fill={TEMA[1]} stroke="#fff" strokeWidth={1} radius={[3, 3, 0, 0]} />
       </BarChart>
     </Grafico>
