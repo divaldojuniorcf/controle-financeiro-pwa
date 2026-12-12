@@ -34,6 +34,8 @@ interface ContextoApp {
   trocarPin: (atual: string, novo: string) => Promise<void>;
   /** Confere o PIN, gera um código de recuperação novo (o antigo deixa de valer) e o devolve. */
   novoCodigoRecuperacao: (pin: string) => Promise<string>;
+  /** Lança PinIncorreto se o PIN estiver errado (usado antes de ações que não têm volta). */
+  conferirPin: (pin: string) => Promise<void>;
   temBiometria: boolean;
   ativarBiometria: () => Promise<void>;
   desativarBiometria: () => void;
@@ -229,6 +231,11 @@ export function ProvedorApp({ vazio, children }: { vazio: (iniciar: ContextoApp[
     return codigo;
   }, [cofreAtual, mudarChaves]);
 
+  const conferirPin = useCallback(async (pin: string) => {
+    if (!cofreAtual) throw new Error("App bloqueado.");
+    await abrirEmbrulhoDeSenha(pin, cofreAtual.chaves.pin); // lança PinIncorreto
+  }, [cofreAtual]);
+
   const ativarBiometria = useCallback(async () => {
     if (!cofreAtual) throw new Error("App bloqueado.");
     const { credencial, prfSalt, segredo } = await criarPasskey();
@@ -338,7 +345,7 @@ export function ProvedorApp({ vazio, children }: { vazio: (iniciar: ContextoApp[
     <Ctx.Provider
       value={{
         estado: s.estado, ui: s.ui, contas: contas!, alterarEstado, alterarUi, substituirTudo, bloquear,
-        trocarPin, novoCodigoRecuperacao, temBiometria: !!s.cofre.chaves.biometria, ativarBiometria, desativarBiometria,
+        trocarPin, novoCodigoRecuperacao, conferirPin, temBiometria: !!s.cofre.chaves.biometria, ativarBiometria, desativarBiometria,
       }}
     >
       {children}

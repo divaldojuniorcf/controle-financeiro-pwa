@@ -5,7 +5,8 @@ import { formatarData, hojeDoAparelho } from "../../core/datas";
 import { limitePossoComprar } from "../../core/possoComprar";
 import type { Parametros as P } from "../../core/tipos";
 import { escolherArquivo } from "../../storage/arquivos";
-import { PIN_VALIDO } from "../../storage/cripto";
+import { PIN_VALIDO, PinIncorreto } from "../../storage/cripto";
+import { limparDados, resumoDaLimpeza } from "../../core/limpeza";
 import {
   ativarNotificacoes, desativarNotificacoes, motivoSemSuporte, registrarSituacao, testarNotificacao, useSituacaoLembretes,
 } from "../../app/notificacoes";
@@ -236,6 +237,59 @@ function Seguranca() {
   );
 }
 
+/** Limpar dados: apaga lançamentos, baixas e investimentos (regra em src/core/limpeza.ts). Pede o PIN. */
+function LimparDados({ aoExportar }: { aoExportar: () => void }) {
+  const { estado, conferirPin, substituirTudo } = useApp();
+  const [aberto, setAberto] = useState(false);
+  const [pin, setPin] = useState("");
+  const [msg, setMsg] = useState<string | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+
+  async function apagar() {
+    setMsg(null);
+    setOcupado(true);
+    try {
+      await conferirPin(pin);
+    } catch (e) {
+      setOcupado(false);
+      return setMsg(e instanceof PinIncorreto ? "PIN incorreto." : (e as Error).message);
+    }
+    setOcupado(false);
+    if (!confirm(`Apagar ${resumoDaLimpeza(estado)}? Isso não pode ser desfeito (só com um backup).`)) return;
+    substituirTudo(limparDados(estado));
+    setPin("");
+    setAberto(false);
+    setMsg("Pronto: lançamentos, baixas e investimentos apagados. Categorias, limites, cartão, PIN e lembretes continuam.");
+  }
+
+  return (
+    <>
+      <div className="botoes">
+        <button className="botao perigo" onClick={() => { setAberto(!aberto); setMsg(null); setPin(""); }}>Limpar dados</button>
+      </div>
+      {aberto && (
+        <div className="card" style={{ margin: "8px 0" }}>
+          <div className="rotulo">Limpar dados para recomeçar</div>
+          <p className="ajuda" style={{ margin: "6px 0" }}>
+            Apaga <b>{resumoDaLimpeza(estado)}</b>. Continuam: categorias, limites, dias do cartão, PIN, Face ID e lembretes.
+            Não tem como desfazer: antes, salve um backup.
+          </p>
+          <div className="botoes"><button className="botao" onClick={aoExportar}>Exportar JSON antes (backup)</button></div>
+          <label className="campo"><span>Digite o PIN para confirmar</span>
+            <input className="pin" type="password" inputMode="numeric" pattern="[0-9]*" autoComplete="off" maxLength={8}
+              value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} />
+          </label>
+          <div className="botoes">
+            <button className="botao perigo" disabled={ocupado || pin === ""} onClick={() => void apagar()}>{ocupado ? "Conferindo…" : "Apagar tudo isso"}</button>
+            <button className="botao" onClick={() => { setAberto(false); setPin(""); }}>Cancelar</button>
+          </div>
+        </div>
+      )}
+      {msg && <p className="aviso">{msg}</p>}
+    </>
+  );
+}
+
 export function Parametros() {
   const { estado, ui, alterarEstado, alterarUi, substituirTudo } = useApp();
   const p = estado.parametros;
@@ -250,6 +304,11 @@ export function Parametros() {
       if ((e as Error).name !== "AbortError") setMsg((e as Error).message);
     }
   }
+
+  const exportar = () => rodar(async () => {
+    await exportarJson(estado, ui.dataAnalise);
+    alterarUi((u) => ({ ...u, ultimoBackup: new Date().toISOString() }));
+  });
 
   const importarJson = () => rodar(async () => {
     const arq = await escolherArquivo(".json,application/json");
@@ -309,10 +368,7 @@ export function Parametros() {
         {" "}Último backup: {ui.ultimoBackup ? formatarData(ui.ultimoBackup.slice(0, 10)) : "nunca"}.
       </p>
       <div className="botoes">
-        <button className="botao primario" onClick={() => rodar(async () => {
-          await exportarJson(estado, ui.dataAnalise);
-          alterarUi((u) => ({ ...u, ultimoBackup: new Date().toISOString() }));
-        })}>Exportar JSON</button>
+        <button className="botao primario" onClick={exportar}>Exportar JSON</button>
         <button className="botao" onClick={importarJson}>Importar JSON</button>
       </div>
       <p className="sec">Importar JSON aceita o backup do app e o dados.json da planilha (substitui todos os dados).</p>
@@ -327,6 +383,7 @@ export function Parametros() {
       </div>
       <p className="sec">Importar CSV substitui só a tabela do arquivo (reconhecida pelo cabeçalho). Abre no Excel com acentos e vírgula decimal.</p>
       {msg && <p className="aviso">{msg}</p>}
+      <LimparDados aoExportar={exportar} />
 
       <Lembretes />
       <Seguranca />
