@@ -53,3 +53,58 @@ export function gerarParcelas(
     };
   });
 }
+
+/** "Aluguel (3/10)" → { base: "Aluguel", k: 3, n: 10 }; sem marca de parcela → null. */
+export function marcaDeParcela(descricao: string): { base: string; k: number; n: number } | null {
+  const m = /^(.*?)\s*\((\d+)\/(\d+)\)\s*$/.exec(descricao);
+  return m ? { base: m[1]!.trim(), k: Number(m[2]), n: Number(m[3]) } : null;
+}
+
+/** Parcelas seguintes à `original` (mesmo nome, mesmo total, número maior), fora as pagas. */
+export function proximasParcelas(lancamentos: Lancamento[], original: Lancamento, pagas: Set<string>): Lancamento[] {
+  const m = marcaDeParcela(original.descricao);
+  if (!m) return [];
+  return lancamentos.filter((l) => {
+    const x = marcaDeParcela(l.descricao);
+    return l.id !== original.id && !pagas.has(l.id) && !!x && x.base === m.base && x.n === m.n && x.k > m.k && l.tipo === original.tipo;
+  });
+}
+
+const deslocar = (iso: string | null, dias: number) => (iso && dias ? serialParaIso(isoParaSerial(iso) + dias) : iso);
+const diferencaDias = (de: string | null, para: string | null) => (de && para ? isoParaSerial(para) - isoParaSerial(de) : 0);
+
+/**
+ * "Deseja alterar as próximas?" (combinado com a usuária): leva para as parcelas seguintes o que mudou
+ * na parcela editada: nome (mantendo o "(k/N)" de cada uma), tipo, categoria, valor e o código Pix
+ * (boleto não se repete). Se o vencimento ou a data de entrada mudaram, as próximas andam os mesmos dias.
+ * As parcelas já pagas (✔) não mudam.
+ */
+export function alterarProximas(
+  lancamentos: Lancamento[], original: Lancamento, editada: Lancamento, pagas: Set<string>,
+): { lancamentos: Lancamento[]; alteradas: number } {
+  const alvo = new Set(proximasParcelas(lancamentos, original, pagas).map((l) => l.id));
+  const base = semMarcaDeParcela(editada.descricao.trim());
+  const diasVenc = diferencaDias(original.vencimento, editada.vencimento);
+  const diasEntrada = diferencaDias(original.dataEntrada, editada.dataEntrada);
+  const codigoMudou = (editada.codigoPagamento ?? "") !== (original.codigoPagamento ?? "");
+  const lista = lancamentos.map((l) => {
+    if (l.id === original.id) return editada;
+    if (!alvo.has(l.id)) return l;
+    const m = marcaDeParcela(l.descricao)!;
+    const novo: Lancamento = {
+      ...l,
+      descricao: `${base} (${m.k}/${m.n})`,
+      tipo: editada.tipo,
+      categoria: editada.categoria,
+      valor: editada.valor,
+      vencimento: deslocar(l.vencimento, diasVenc),
+      dataEntrada: deslocar(l.dataEntrada, diasEntrada),
+    };
+    if (codigoMudou && (!editada.codigoPagamento || repeteCodigo(editada.codigoPagamento))) {
+      if (editada.codigoPagamento) novo.codigoPagamento = editada.codigoPagamento;
+      else delete novo.codigoPagamento;
+    }
+    return novo;
+  });
+  return { lancamentos: lista, alteradas: alvo.size };
+}

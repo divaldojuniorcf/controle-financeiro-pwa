@@ -1,10 +1,11 @@
+import { pesquisarLancamentos } from "../../core/contas";
 import { useMemo, useState } from "react";
 import { novoId, useApp } from "../../app/estado";
 import { categoriasDoTipo } from "../../core/dashboard";
 import { formatarData, hojeDoAparelho } from "../../core/datas";
 import { moeda } from "../../core/numeros";
 import { analisarCodigo } from "../../core/pagamento";
-import { ehRepeticao, FREQUENCIAS, gerarParcelas, MAX_PARCELAS, semMarcaDeParcela } from "../../core/recorrencia";
+import { alterarProximas, ehRepeticao, FREQUENCIAS, gerarParcelas, MAX_PARCELAS, proximasParcelas, semMarcaDeParcela } from "../../core/recorrencia";
 import type { Lancamento } from "../../core/tipos";
 import type { Leitura } from "../../core/leitura";
 import { LeitorCodigo } from "../LeitorCodigo";
@@ -89,6 +90,9 @@ export function Lancamentos() {
   const { estado, contas, alterarEstado } = useApp();
   const [editando, setEditando] = useState<Rascunho | null>(null);
   const [erros, setErros] = useState<ReturnType<typeof validar>>({});
+  const [busca, setBusca] = useState("");
+  const lista = useMemo(() => pesquisarLancamentos(estado.lancamentos, busca), [estado.lancamentos, busca]);
+  const pesquisando = busca.trim() !== "";
 
   const baixados = useMemo(
     () => new Set([...contas.pagar, ...contas.receber].filter((i) => i.pago && i.origem === "Lançamento").map((i) => i.ref)),
@@ -112,7 +116,14 @@ export function Lancamentos() {
       if (baixados.has(id) && mudaChave(original, r) &&
         !confirm("Este lançamento já tem baixa (✔). Alterar descrição, tipo, vencimento ou valor faz a baixa deixar de valer e o item volta a ficar em aberto, como na planilha. Continuar?"))
         return;
-      alterarEstado((s) => ({ ...s, lancamentos: s.lancamentos.map((l) => (l.id === id ? semCodigoVazio({ ...base, id }) : l)) }));
+      const editada = semCodigoVazio({ ...base, id });
+      // Parcela com outras depois dela: pergunta se leva a mudança para as próximas (as pagas não mudam).
+      const proximas = proximasParcelas(estado.lancamentos, original, baixados);
+      if (proximas.length > 0 && confirm(`Deseja alterar as próximas? ${proximas.length === 1 ? "A parcela seguinte recebe" : `As ${proximas.length} parcelas seguintes recebem`} a mesma mudança (valor, nome, categoria e dia). As já pagas (✔) não mudam.`)) {
+        alterarEstado((s) => ({ ...s, lancamentos: alterarProximas(s.lancamentos, original, editada, baixados).lancamentos }));
+      } else {
+        alterarEstado((s) => ({ ...s, lancamentos: s.lancamentos.map((l) => (l.id === id ? editada : l)) }));
+      }
     } else {
       // Novas linhas sempre no final; contas mensais entram com todas as parcelas de uma vez.
       const total = ehRepeticao(base.recorrente) ? vezes ?? 1 : 1;
@@ -149,13 +160,20 @@ export function Lancamentos() {
       <div className="botoes">
         <button className="botao primario" onClick={() => abrir(NOVO())}>+ Novo lançamento</button>
       </div>
-      <p className="sec">{estado.lancamentos.length} lançamentos, na ordem da planilha.</p>
+      <label className="campo">
+        <span>Pesquisar pelo nome</span>
+        <div style={{ display: "flex", gap: 8 }}>
+          <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Ex.: aluguel, curso" autoComplete="off" enterKeyHint="search" />
+          {pesquisando && <button type="button" className="botao" onClick={() => setBusca("")}>Limpar</button>}
+        </div>
+      </label>
+      <p className="sec">{pesquisando ? `${lista.length} de ${estado.lancamentos.length} lançamentos com "${busca.trim()}" no nome. Toque em um para editar ou excluir.` : `${estado.lancamentos.length} lançamentos, na ordem da planilha.`}</p>
       <div className="lista">
         <div className="cab" style={{ gridTemplateColumns: "84px 1fr auto" }}>
           <span>Vencimento</span><span>Descrição</span><span className="num">Valor</span>
         </div>
-        {estado.lancamentos.length === 0 && <div className="vazia">Nenhum lançamento.</div>}
-        {estado.lancamentos.map((l) => (
+        {lista.length === 0 && <div className="vazia">{pesquisando ? "Nenhum lançamento com esse nome." : "Nenhum lançamento."}</div>}
+        {lista.map((l) => (
           <button
             key={l.id}
             className="item"

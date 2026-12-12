@@ -4,7 +4,6 @@ import { textoIgual } from "./itens";
 import { fixo, somar } from "./numeros";
 import type { ItemConta, Parametros } from "./tipos";
 
-/** Quantas categorias a planilha lê para o Dashboard (Parâmetros!A10:A21 e C10:C17). */
 
 /** Listas CatSaida e CatEntrada da planilha: menu de Categoria conforme o Tipo. */
 export function categoriasDoTipo(p: Parametros, tipo: string): string[] {
@@ -196,4 +195,12 @@ export function calcularDashboard(
       { nome: "Contas a receber", baixado: soma(receber.filter((i) => i.pago)), emAberto: aReceberEmAberto },
     ],
   };
+}
+
+/**
+ * Itens de um gráfico (pedido da usuária): só os que têm valor, do maior para o menor.
+ * As tabelas de apoio do Dashboard continuam com todas as categorias.
+ */
+export function soComValor<T>(itens: T[], valor: (x: T) => number): T[] {
+  return itens.filter((x) => valor(x) > 0).sort((a, b) => valor(b) - valor(a));
 }

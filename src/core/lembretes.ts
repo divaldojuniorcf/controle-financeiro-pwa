@@ -1,18 +1,19 @@
-// Lembretes de vencimento: às 9h da véspera ("vencem amanhã") e às 5h do próprio dia ("vencem hoje"),
+// Lembretes de vencimento: às 15h da véspera ("vencem amanhã") e às 8h do próprio dia ("vencem hoje"),
+// horários escolhidos pela usuária em 12/2026 (antes 9h e 5h);
 // uma notificação por vez, com os nomes das contas (sem valores).
 import { ano, mes, serialParaIso } from "./datas";
 import type { DataISO, ItemConta } from "./tipos";
 
-export const HORA_LEMBRETE = 9;
+export const HORA_LEMBRETE = 15;
 /** Hora do aviso no próprio dia do vencimento. */
-export const HORA_LEMBRETE_HOJE = 5;
+export const HORA_LEMBRETE_HOJE = 8;
 /** Até quantos dias à frente os lembretes são agendados. */
 export const DIAS_LEMBRETES = 120;
 
 export interface Lembrete {
   /** Dia do vencimento. */
   dia: DataISO;
-  /** Horários dos avisos ainda por vir (ms, fuso do aparelho): véspera às 9h e o próprio dia às 5h. */
+  /** Horários dos avisos ainda por vir (ms, fuso do aparelho): véspera às 15h e o próprio dia às 8h. */
   horarios: number[];
   titulo: string;
   corpo: string;

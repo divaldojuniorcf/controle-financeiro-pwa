@@ -332,3 +332,50 @@ describe("Contas: ver por período (pedido da usuária)", () => {
     expect(listaDeContas(c.pagar, f, c.hoje).map((i) => i.descricao)).toEqual(["D1", "D10", "D20"]);
   });
 });
+
+describe("Gráficos só com categorias que têm valor (pedido da usuária)", () => {
+  it("tira as zeradas e ordena do maior para o menor", async () => {
+    const { soComValor } = await import("../dashboard");
+    const itens = [{ nome: "Lazer", valor: 0 }, { nome: "Moradia", valor: 1800 }, { nome: "Pets", valor: 120 }, { nome: "Saúde", valor: 0 }, { nome: "Mercado", valor: 950 }];
+    expect(soComValor(itens, (x) => x.valor).map((x) => x.nome)).toEqual(["Moradia", "Mercado", "Pets"]);
+    expect(soComValor([{ valor: 0 }], (x) => x.valor)).toEqual([]);
+  });
+});
+
+describe("Editar parcela: alterar as próximas (pedido da usuária)", () => {
+  it("leva valor, nome, categoria e a mudança de dia para as seguintes, sem mexer nas anteriores nem nas pagas", async () => {
+    const { alterarProximas, proximasParcelas } = await import("../recorrencia");
+    let k = 0;
+    const ps = gerarParcelas({ dataEntrada: "2027-01-01", vencimento: "2027-01-10", descricao: "Curso", tipo: "Saída", categoria: "Educação", valor: 100, recorrente: "Mensal" }, 5, () => `p${++k}`);
+    const outra = lanc({ id: "x", descricao: "Curso (3/5)", tipo: "Entrada" }); // mesmo nome, outro tipo: não entra
+    const todos = [...ps, outra];
+    const pagas = new Set(["p4"]);
+    const original = ps[1]!; // (2/5)
+    expect(proximasParcelas(todos, original, pagas).map((l) => l.id)).toEqual(["p3", "p5"]);
+    const editada = { ...original, descricao: "Curso de inglês (2/5)", valor: 150, categoria: "Lazer", vencimento: "2027-02-15" };
+    const r = alterarProximas(todos, original, editada, pagas);
+    expect(r.alteradas).toBe(2);
+    const por = (id: string) => r.lancamentos.find((l) => l.id === id)!;
+    expect(por("p1")).toEqual(ps[0]); // anterior não muda
+    expect(por("p2")).toEqual(editada);
+    expect([por("p3").descricao, por("p3").valor, por("p3").categoria, por("p3").vencimento]).toEqual(["Curso de inglês (3/5)", 150, "Lazer", "2027-03-15"]);
+    expect(por("p4")).toEqual(ps[3]); // paga: não muda
+    expect([por("p5").descricao, por("p5").vencimento]).toEqual(["Curso de inglês (5/5)", "2027-05-15"]);
+    expect(por("x")).toEqual(outra);
+  });
+  it("sem marca de parcela, não há próximas", async () => {
+    const { proximasParcelas } = await import("../recorrencia");
+    const l = lanc({ id: "a", descricao: "Avulsa" });
+    expect(proximasParcelas([l], l, new Set())).toEqual([]);
+  });
+});
+
+describe("Pesquisa por nome em Lançamentos (pedido da usuária)", () => {
+  it("acha pelo pedaço do nome, sem diferenciar maiúsculas e acentos, na ordem da lista", async () => {
+    const { pesquisarLancamentos } = await import("../contas");
+    const ls = [lanc({ id: "1", descricao: "Curso de Inglês (1/4)" }), lanc({ id: "2", descricao: "Aluguel" }), lanc({ id: "3", descricao: "curso de ingles (2/4)" })];
+    expect(pesquisarLancamentos(ls, "INGLES").map((l) => l.id)).toEqual(["1", "3"]);
+    expect(pesquisarLancamentos(ls, "  ")).toHaveLength(3);
+    expect(pesquisarLancamentos(ls, "luz")).toEqual([]);
+  });
+});

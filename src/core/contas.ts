@@ -1,6 +1,6 @@
 import { ano, eomonth, formatarData, nomeDoMes, primeiroDiaDoMes } from "./datas";
 import { somar } from "./numeros";
-import type { ItemConta, TipoBaixa } from "./tipos";
+import type { ItemConta, Lancamento, TipoBaixa } from "./tipos";
 
 /** "Mês escolhido": o mês inteiro. "Período": de uma data até outra (um dia só, se forem iguais). Pedidos da usuária. */
 export type Visualizar = "Data / mês atual" | "Mês escolhido" | "Período" | "Todas as datas";
@@ -195,4 +195,10 @@ export function pesquisarItens(itens: ItemConta[], termo: string): ItemConta[] {
   const t = semAcento(termo.trim());
   if (t === "") return [];
   return ordenarItens(itens.filter((i) => semAcento(i.descricao).includes(t)));
+}
+
+/** Lançamentos cujo nome contém o termo (sem diferenciar maiúsculas e acentos), na ordem da lista. Vazio = todos. */
+export function pesquisarLancamentos(lancamentos: Lancamento[], termo: string): Lancamento[] {
+  const t = semAcento(termo.trim());
+  return t === "" ? lancamentos : lancamentos.filter((l) => semAcento(l.descricao).includes(t));
 }

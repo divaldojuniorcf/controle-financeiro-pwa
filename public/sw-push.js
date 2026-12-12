@@ -1,5 +1,5 @@
 // Notificações de vencimento (carregado pelo service worker gerado pelo Workbox).
-// O servidor manda um push VAZIO às 9h da véspera; aqui o aparelho monta a notificação
+// O servidor manda um push VAZIO às 15h da véspera e às 8h do dia; aqui o aparelho monta a notificação
 // com os nomes das contas que vencem amanhã, lidos do IndexedDB local (sem valores).
 
 const BANCO = "controle-financeiro";
@@ -55,10 +55,10 @@ async function avisoPendente() {
   }
 }
 
-/** Aviso das 5h: contas de hoje. Aviso das 9h (e testes depois das 9h): contas de amanhã. */
+/** Aviso das 8h: contas de hoje. Aviso das 15h (e testes depois do meio-dia): contas de amanhã. */
 function diaDoAviso() {
   const d = new Date();
-  const hoje = d.getHours() < 9;
+  const hoje = d.getHours() < 12;
   if (!hoje) d.setDate(d.getDate() + 1);
   const p = (n) => String(n).padStart(2, "0");
   const dia = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;

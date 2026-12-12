@@ -4,7 +4,7 @@ import {
   Bar, BarChart, CartesianGrid, Cell, LabelList, Legend, Line, LineChart, Pie, PieChart,
   ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
-import type { Dashboard } from "../core/dashboard";
+import { soComValor, type Dashboard } from "../core/dashboard";
 import { nomeDoMes } from "../core/datas";
 import { fixo, moeda, percentual } from "../core/numeros";
 
@@ -91,7 +91,9 @@ function Pizza({ titulo, dados, legenda, altura, rosca }: {
   titulo: string; dados: { nome: string; valor: number }[]; legenda: "right" | "bottom"; altura: number; rosca?: boolean;
 }) {
   const total = dados.reduce((s, x) => s + x.valor, 0);
-  const lateral = legenda === "right";
+  // Muitas fatias: a legenda vai para baixo, para não espremer a pizza.
+  const lateral = legenda === "right" && dados.length <= 6;
+  altura = lateral || legenda === "bottom" ? altura : altura + Math.ceil(dados.length / 2) * 18;
   return (
     <Grafico titulo={titulo} altura={altura}>
       <PieChart margin={{ top: 4, right: 4, bottom: 4, left: 4 }}>
@@ -130,19 +132,19 @@ function Pizza({ titulo, dados, legenda, altura, rosca }: {
 /** 3. Despesas por categoria (mês): pizza, legenda à direita. */
 export function GraficoDespesas({ d }: { d: Dashboard }) {
   return <Pizza titulo="Despesas por categoria (mês)" legenda="right" altura={260}
-    dados={d.categoriasSaida.map((c) => ({ nome: c.categoria, valor: c.valor }))} />;
+    dados={soComValor(d.categoriasSaida, (c) => c.valor).map((c) => ({ nome: c.categoria, valor: c.valor }))} />;
 }
 
 /** 4. Fontes de entrada (mês): pizza, legenda à direita (como na planilha). */
 export function GraficoFontes({ d }: { d: Dashboard }) {
   return <Pizza titulo="Fontes de entrada (mês)" legenda="right" altura={220}
-    dados={d.fontesEntrada.map((c) => ({ nome: c.categoria, valor: c.valor }))} />;
+    dados={soComValor(d.fontesEntrada, (c) => c.valor).map((c) => ({ nome: c.categoria, valor: c.valor }))} />;
 }
 
 /** 5. Composição da carteira (hoje): rosca (furo 75%), legenda embaixo. */
 export function GraficoCarteira({ d }: { d: Dashboard }) {
   return <Pizza titulo="Composição da carteira (hoje)" legenda="bottom" altura={260} rosca
-    dados={d.composicaoCarteira.map((c) => ({ nome: c.nome, valor: c.valor }))} />;
+    dados={soComValor(d.composicaoCarteira, (c) => c.valor).map((c) => ({ nome: c.nome, valor: c.valor }))} />;
 }
 
 /** 6. Situação das contas: colunas empilhadas (Baixado e Em aberto), legenda embaixo. */
@@ -165,7 +167,7 @@ export function GraficoSituacao({ d }: { d: Dashboard }) {
 
 /** 7. % da renda comprometida por categoria (mês): barras horizontais, sem legenda, rótulo 0%. */
 export function GraficoComprometimento({ d }: { d: Dashboard }) {
-  const dados = d.categoriasSaida.map((c) => ({ nome: c.categoria, pct: c.pctRenda }));
+  const dados = soComValor(d.categoriasSaida, (c) => c.pctRenda).map((c) => ({ nome: c.categoria, pct: c.pctRenda }));
   return (
     <Grafico titulo="% da renda comprometida por categoria (mês)" altura={Math.max(220, dados.length * 26 + 40)}>
       <BarChart data={dados} layout="vertical" margin={{ top: 4, right: 36, left: 0, bottom: 0 }} barCategoryGap="25%">

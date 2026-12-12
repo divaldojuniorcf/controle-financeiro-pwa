@@ -129,8 +129,8 @@ O arquivo de backup **não é cifrado**: guarde-o em local seguro.
 
 ## 5. Lembretes de vencimento (notificações)
 
-Às 9h da véspera, uma notificação por dia com os nomes das contas a pagar e a receber que vencem no dia
-seguinte, sem valores, mesmo com o app fechado.
+Às 15h da véspera ("vencem amanhã") e às 8h do próprio dia ("vencem hoje"), uma notificação com os nomes das
+contas a pagar e a receber daquele dia, sem valores, mesmo com o app fechado.
 
 - **Ativar:** no iPhone, abra o app **pelo ícone**, vá em Parâmetros → **Ativar lembretes** e permita as notificações.
   Requer iOS 16.4 ou mais novo.
