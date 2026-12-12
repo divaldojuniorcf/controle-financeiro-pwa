@@ -28,7 +28,7 @@ export function BoasVindas({ iniciar }: { iniciar: (e: Estado, ui?: { dataAnalis
 
   return (
     <main className="boas-vindas">
-      <h1 className="titulo-tela grande">Controle Financeiro</h1>
+      <h1 className="titulo-tela grande">Vérano Finance</h1>
       <p className="ajuda">Seus dados ficam só neste aparelho. Nada é enviado para a internet.</p>
       {!criptografiaDisponivel() && <p className="aviso">{MSG_SEM_HTTPS}</p>}
       <p>Para começar, importe o arquivo <b>dados.json</b> exportado da planilha:</p>

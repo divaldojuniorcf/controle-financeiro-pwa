@@ -28,7 +28,7 @@ export function TelaInstalar({ aoContinuar }: { aoContinuar?: () => void }) {
 
   return (
     <main className="boas-vindas">
-      <h1 className="titulo-tela grande">Controle Financeiro</h1>
+      <h1 className="titulo-tela grande">Vérano Finance</h1>
       <p className="ajuda">Para usar, instale o app na Tela de Início. Leva menos de um minuto.</p>
       {convite && (
         <div className="card" style={{ marginBottom: 12 }}>
@@ -102,7 +102,7 @@ export function TelaConvite({ aoUsar }: { aoUsar: (c: ConviteLocal) => Promise<v
 
   return (
     <main className="boas-vindas">
-      <h1 className="titulo-tela grande">Controle Financeiro</h1>
+      <h1 className="titulo-tela grande">Vérano Finance</h1>
       <p className="ajuda">Este app é de uso por convite. Digite o código que você recebeu (ex.: ABCDE-FGH23). Ele vale para este aparelho.</p>
       <form onSubmit={enviar}>
         <label className="campo">

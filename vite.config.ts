@@ -40,11 +40,11 @@ export default defineConfig(({ mode }) => ({
     react(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["apple-touch-icon.png", "favicon.png"],
+      includeAssets: ["apple-touch-icon.png", "favicon.png", "marca/*.png"],
       manifest: {
-        name: "Controle Financeiro",
-        short_name: "Finanças",
-        description: "Controle Financeiro pessoal (dados só no aparelho).",
+        name: "Vérano Finance",
+        short_name: "Vérano",
+        description: "Vérano Finance: controle financeiro pessoal (dados só no aparelho).",
         lang: "pt-BR",
         start_url: ".",
         scope: ".",

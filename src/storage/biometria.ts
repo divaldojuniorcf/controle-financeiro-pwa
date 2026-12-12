@@ -67,8 +67,8 @@ export async function criarPasskey(): Promise<{ credencial: string; prfSalt: Uin
   try {
     cred = (await navigator.credentials.create({
       publicKey: {
-        rp: { name: "Controle Financeiro", id: location.hostname },
-        user: { id: crypto.getRandomValues(new Uint8Array(16)), name: "controle-financeiro", displayName: "Controle Financeiro" },
+        rp: { name: "Vérano Finance", id: location.hostname },
+        user: { id: crypto.getRandomValues(new Uint8Array(16)), name: "controle-financeiro", displayName: "Vérano Finance" },
         challenge: crypto.getRandomValues(new Uint8Array(32)),
         pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
         authenticatorSelection: { authenticatorAttachment: "platform", residentKey: "required", userVerification: "required" },

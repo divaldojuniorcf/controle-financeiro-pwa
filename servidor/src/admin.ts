@@ -7,7 +7,7 @@ export function paginaAdmin(urlApp: string): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Convites · Controle Financeiro</title>
+<title>Convites · Vérano Finance</title>
 <style>
   :root { --azul: #1f3864; --cab: #156082; --borda: #d0d7e2; --ajuda: #595959; --ok: #006100; --okf: #c6efce; --neg: #9c0006; --negf: #ffc7ce; --at: #7f6000; --atf: #ffeb9c; }
   * { box-sizing: border-box; }
@@ -165,7 +165,7 @@ export function paginaAdmin(urlApp: string): string {
     const { a, c } = b.dataset;
     if (a === "copiar") {
       const texto = [
-        "Você recebeu um convite para o app Controle Financeiro.",
+        "Você recebeu um convite para o app Vérano Finance.",
         "",
         "Seu convite: " + fmt(c),
         "",

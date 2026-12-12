@@ -232,3 +232,29 @@ textarea.codigo {
 }
 .leitor-baixo { position: relative; margin-top: auto; padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); display: flex; justify-content: center; }
 .leitor-baixo .botao { min-width: 160px; }
+
+/* Abertura do app (logo original Vérano Finance, recortes em public/marca/) */
+.abertura {
+  position: fixed; inset: 0; z-index: 100; background: #111113;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  transition: opacity .45s ease; -webkit-user-select: none; user-select: none;
+}
+.abertura.saindo { opacity: 0; pointer-events: none; }
+.abertura img { display: block; -webkit-user-drag: none; }
+/* O V aparece de baixo para cima e da esquerda para a direita, como se fosse desenhado. */
+.abertura-v { clip-path: inset(100% 100% 0 0); animation: abertura-v 1s cubic-bezier(.3,.7,.3,1) .1s forwards; margin-bottom: 7px; }
+.abertura-nome { position: relative; }
+.abertura-nome img { position: absolute; top: 0; opacity: 0; transform: translateY(5px); animation: abertura-letra .4s ease-out forwards; }
+.abertura-sub {
+  font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 12px; letter-spacing: .5em; padding-left: .5em;
+  color: #b9bdc0; margin-top: 12px; opacity: 0; animation: abertura-sub .5s ease-out 1.85s forwards;
+}
+@keyframes abertura-v { to { clip-path: inset(0 0 0 0); } }
+@keyframes abertura-letra { to { opacity: 1; transform: none; } }
+@keyframes abertura-sub { to { opacity: 1; } }
+.abertura.sem-movimento * { animation: none !important; opacity: 1 !important; clip-path: none !important; transform: none !important; }
+
+/* Marca pequena no topo das telas (logo original) */
+.marca { display: flex; align-items: flex-end; gap: 8px; max-width: 640px; margin: 0 auto; padding: 10px 16px 0; }
+.marca-v { height: 26px; width: auto; display: block; }
+.marca-nome { height: 13px; width: auto; display: block; margin-bottom: 2px; }

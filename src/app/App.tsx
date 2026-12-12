@@ -1,3 +1,4 @@
+import { Marca } from "../ui/componentes";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { gerarLembretes } from "../core/lembretes";
 import { registrarSituacao, sincronizarLembretes } from "./notificacoes";
@@ -99,6 +100,7 @@ function Telas() {
   return (
     <div className="app">
       <AvisoBackup />
+      <Marca />
       <SincronizarLembretes />
       {aba === "dashboard" && <Dashboard />}
       {aba === "pagar" && <Contas key="pagar" tipo="Pagar" />}

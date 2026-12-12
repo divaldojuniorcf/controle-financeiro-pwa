@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { RespostaOferta } from "../../core/biometria";
+import { esperarAbertura } from "../Abertura";
 import { criptografiaDisponivel, MSG_SEM_HTTPS, PIN_VALIDO, PinIncorreto } from "../../storage/cripto";
 
 const MAX_TENTATIVAS = 5;
@@ -133,7 +134,8 @@ export function Desbloquear({
       tentouSozinho.current = true;
       void biometria(true);
     };
-    tentar();
+    // Espera a animação de abertura sair da tela antes de chamar o Face ID.
+    void esperarAbertura().then(tentar);
     document.addEventListener("visibilitychange", tentar);
     return () => document.removeEventListener("visibilitychange", tentar);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -146,7 +148,7 @@ export function Desbloquear({
 
   return (
     <main className="boas-vindas">
-      <h1 className="titulo-tela grande">Controle Financeiro</h1>
+      <h1 className="titulo-tela grande">Vérano Finance</h1>
       {aoBiometria && (
         <div className="botoes">
           <button className="botao primario" onClick={() => void biometria()} disabled={ocupado}>Entrar com Face ID / Touch ID</button>

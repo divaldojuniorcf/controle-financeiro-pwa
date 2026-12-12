@@ -12,7 +12,7 @@ describe("Convite sem internet", () => {
 });
 
 describe("Colar o convite", () => {
-  const msg = "Você recebeu um convite para o app Controle Financeiro.\n\nSeu convite: KQ7MP-X3ZTA\n\n1. Abra este link no Safari: https://x.github.io/app/?convite=KQ7MP-X3ZTA";
+  const msg = "Você recebeu um convite para o app Vérano Finance.\n\nSeu convite: KQ7MP-X3ZTA\n\n1. Abra este link no Safari: https://x.github.io/app/?convite=KQ7MP-X3ZTA";
   it("acha o código na mensagem inteira, sem confundir com palavras", () => {
     expect(codigoNoTexto(msg)).toBe("KQ7MP-X3ZTA");
     expect(codigoNoTexto("FINANCEIRO")).toBe("FINANCEIRO".trim()); // tem I e O: não é código

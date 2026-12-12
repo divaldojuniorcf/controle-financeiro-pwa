@@ -279,3 +279,14 @@ export function Aviso({ texto, aoFechar }: { texto: string | null; aoFechar: () 
     </div>
   );
 }
+
+/** Marca Vérano no canto superior das telas: o V e o nome da logo original (public/marca/), pequenos. */
+export function Marca() {
+  const base = import.meta.env.BASE_URL;
+  return (
+    <div className="marca" aria-label="Vérano Finance">
+      <img src={`${base}marca/v-preto.png`} alt="" className="marca-v" />
+      <img src={`${base}marca/nome-preto.png`} alt="" className="marca-nome" />
+    </div>
+  );
+}

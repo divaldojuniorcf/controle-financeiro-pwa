@@ -53,7 +53,7 @@ export function importarDados(json: unknown, novoId: () => string): { estado: Es
   if (typeof json !== "object" || json === null) throw new Error("Arquivo vazio ou inválido.");
   const a = json as Partial<ArquivoDados>;
   if (!a.formato || !FORMATOS_ACEITOS.includes(a.formato))
-    throw new Error("Este arquivo não é um dados.json do Controle Financeiro.");
+    throw new Error("Este arquivo não é um backup do Vérano Finance nem o dados.json da planilha.");
   if (!Array.isArray(a.lancamentos) || !Array.isArray(a.investimentos) || !Array.isArray(a.baixas))
     throw new Error("Faltam as listas de lançamentos, investimentos ou baixas.");
 
