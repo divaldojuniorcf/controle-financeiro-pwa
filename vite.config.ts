@@ -43,7 +43,7 @@ export default defineConfig(({ mode }) => ({
       includeAssets: ["apple-touch-icon.png", "favicon.png", "marca/*.png"],
       manifest: {
         name: "Vérano Finance",
-        short_name: "Vérano",
+        short_name: "Vérano Finance",
         description: "Vérano Finance: controle financeiro pessoal (dados só no aparelho).",
         lang: "pt-BR",
         start_url: ".",
