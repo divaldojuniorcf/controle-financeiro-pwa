@@ -8,15 +8,15 @@ import type { Dashboard } from "../core/dashboard";
 import { nomeDoMes } from "../core/datas";
 import { fixo, moeda, percentual } from "../core/numeros";
 
-// Tema do Excel usado na planilha (accent1..6) e as variações 40% mais escuras (lumMod 60%).
-const TEMA = ["#156082", "#E97132", "#196B24", "#0F9ED5", "#A02B93", "#4EA72E"];
-const TEMA_ESCURO = ["#0D3A4E", "#994010", "#0F4016", "#095F80", "#601A58", "#2F641C"];
+// Paleta do ícone (preto, grafite e cinzas), alternando claro e escuro para as fatias se distinguirem.
+const TEMA = ["#2A2D31", "#A7ADB0", "#5F6368", "#D5D8DA", "#7C8287", "#44474A"];
+const TEMA_ESCURO = ["#111214", "#7C8287", "#3C4043", "#A7ADB0", "#5F6368", "#2A2D31"];
 const PIZZA = [...TEMA, ...TEMA_ESCURO];
 const ENTRADAS = "#548235";
 const SAIDAS = "#C00000";
 
 const EIXO = { fontSize: 11, fill: "#595959" };
-const GRADE = "#E3E7ED";
+const GRADE = "#e6e7e8";
 const LEGENDA = { fontSize: 12, color: "#1a1a1a" } as const;
 const mesCurto = (serial: number) => nomeDoMes(serial).slice(0, 3);
 const milhar = (v: number) => fixo(v, 0); // #.##0

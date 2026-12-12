@@ -45,7 +45,7 @@ function ListaCategorias({ titulo, itens, onChange }: { titulo: string; itens: s
         ))}
       </div>
       <div className="botoes">
-        <input className="campo" style={{ flex: "2 1 160px", minHeight: 44, padding: "8px 10px", border: "1px solid #b7c3d4", borderRadius: 8, fontSize: 16, color: "var(--editavel)" }}
+        <input className="campo" style={{ flex: "2 1 160px", minHeight: 44, padding: "8px 10px", border: "1px solid #c9cdd0", borderRadius: 8, fontSize: 16, color: "var(--editavel)" }}
           placeholder="Nova categoria" value={nova} onChange={(e) => setNova(e.target.value)} />
         <button className="botao" disabled={nova.trim() === "" || itens.includes(nova.trim())}
           onClick={() => { onChange([...itens, nova.trim()]); setNova(""); }}>
