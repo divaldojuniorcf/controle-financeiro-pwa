@@ -1,13 +1,17 @@
-import { eomonth, primeiroDiaDoMes } from "./datas";
+import { ano, eomonth, nomeDoMes, primeiroDiaDoMes } from "./datas";
 import { somar } from "./numeros";
 import type { ItemConta, TipoBaixa } from "./tipos";
 
-export type Visualizar = "Data / mês atual" | "Todas as datas";
+/** "Mês escolhido": o mês inteiro que a pessoa escolher (pedido da usuária). */
+export type Visualizar = "Data / mês atual" | "Mês escolhido" | "Todas as datas";
+export const OPCOES_VISUALIZAR: Visualizar[] = ["Data / mês atual", "Mês escolhido", "Todas as datas"];
 
 export interface FiltroContas {
   /** Serial da data escolhida; null = mês de Hoje. */
   dataEscolhida: number | null;
   visualizar: Visualizar;
+  /** Serial de um dia do mês escolhido (modo "Mês escolhido"); null = mês de Hoje. */
+  mesEscolhido?: number | null;
 }
 
 export interface Periodo {
@@ -26,7 +30,9 @@ const dentro = (v: number, p: Periodo) => v >= p.inicio && v <= p.fim;
 /** Itens do filtro (seção 4.6), sem ordenar. */
 export function filtrarItens(itens: ItemConta[], filtro: FiltroContas, hoje: number): ItemConta[] {
   if (filtro.visualizar === "Todas as datas") return itens;
-  const p = periodoDoFiltro(filtro.dataEscolhida, hoje);
+  const p = filtro.visualizar === "Mês escolhido"
+    ? periodoDoFiltro(null, filtro.mesEscolhido ?? hoje)
+    : periodoDoFiltro(filtro.dataEscolhida, hoje);
   return itens.filter((i) => dentro(i.vencimento, p));
 }
 
@@ -68,6 +74,7 @@ export const TEXTOS_CONTAS = {
       "Marque ✔ na conta paga: ela vai para o final da lista. Para desfazer, marque ✔ de novo.",
     listaTodas: "TODAS AS CONTAS",
     listaMes: "CONTAS DO MÊS ATUAL",
+    listaDoMes: "CONTAS DE",
     listaData: "CONTAS DA DATA ESCOLHIDA",
     sufixo: " (pagas no final)",
     vazio: "Nenhuma conta neste período",
@@ -80,6 +87,7 @@ export const TEXTOS_CONTAS = {
       "Marque ✔ no valor recebido: ele vai para o final da lista. Para desfazer, marque ✔ de novo.",
     listaTodas: "TODOS OS RECEBIMENTOS",
     listaMes: "RECEBIMENTOS DO MÊS ATUAL",
+    listaDoMes: "RECEBIMENTOS DE",
     listaData: "RECEBIMENTOS DA DATA ESCOLHIDA",
     sufixo: " (recebidos no final)",
     vazio: "Nenhum recebimento neste período",
@@ -92,6 +100,7 @@ export function tituloDaLista(tipo: TipoBaixa, filtro: FiltroContas): string {
   const t = TEXTOS_CONTAS[tipo];
   const base =
     filtro.visualizar === "Todas as datas" ? t.listaTodas
+      : filtro.visualizar === "Mês escolhido" ? `${t.listaDoMes} ${nomeDoMes(filtro.mesEscolhido ?? 0).toUpperCase()}/${ano(filtro.mesEscolhido ?? 0)}`
       : filtro.dataEscolhida === null ? t.listaMes
       : t.listaData;
   return base + t.sufixo;

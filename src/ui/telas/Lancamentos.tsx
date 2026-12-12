@@ -4,8 +4,10 @@ import { categoriasDoTipo } from "../../core/dashboard";
 import { formatarData, hojeDoAparelho } from "../../core/datas";
 import { moeda } from "../../core/numeros";
 import { analisarCodigo } from "../../core/pagamento";
-import { gerarParcelas, MAX_PARCELAS, semMarcaDeParcela } from "../../core/recorrencia";
+import { ehRepeticao, FREQUENCIAS, gerarParcelas, MAX_PARCELAS, semMarcaDeParcela } from "../../core/recorrencia";
 import type { Lancamento } from "../../core/tipos";
+import type { Leitura } from "../../core/leitura";
+import { LeitorCodigo } from "../LeitorCodigo";
 import { CampoData, CampoLista, CampoNumero, CampoValor, CampoTexto, Folha, Tela } from "../componentes";
 
 /** `vezes`: quantas parcelas criar (só ao lançar ou duplicar). */
@@ -24,9 +26,10 @@ function semCodigoVazio<T extends { tipo: string; codigoPagamento?: string }>(l:
 }
 
 /** Campo do Pix copia e cola ou da linha digitável/código de barras, com conferência na hora. */
-function CampoCodigo({ valor, onChange }: { valor: string; onChange: (v: string) => void }) {
+function CampoCodigo({ valor, onChange, aoLer }: { valor: string; onChange: (v: string) => void; aoLer: (l: Leitura) => void }) {
   const c = analisarCodigo(valor);
   const [erro, setErro] = useState<string | null>(null);
+  const [camera, setCamera] = useState(false);
   async function colar() {
     setErro(null);
     try {
@@ -48,10 +51,12 @@ function CampoCodigo({ valor, onChange }: { valor: string; onChange: (v: string)
       )}
       {erro && <span className="erro-campo">{erro}</span>}
       <div className="botoes">
+        <button type="button" className="botao primario" onClick={() => setCamera(true)}>📷 Ler pela câmera</button>
         <button type="button" className="botao" onClick={colar}>Colar</button>
         {valor && <button type="button" className="botao" onClick={() => onChange("")}>Limpar código</button>}
       </div>
-      <span className="sec">Em Contas a Pagar, o botão "Pagar" copia este código. Nas parcelas, o Pix se repete em todas; o código de barras do boleto fica só na primeira (cada mês tem um boleto novo).</span>
+      {camera && <LeitorCodigo aoFechar={() => setCamera(false)} aoLer={(l) => { setCamera(false); aoLer(l); }} />}
+      <span className="sec">A câmera lê o código de barras do boleto ou o QR Code do Pix e preenche o valor e, quando o boleto tiver, o vencimento. Em Contas a Pagar, o botão "Pagar" copia este código. Nas parcelas, o Pix se repete em todas; o código de barras do boleto fica só na primeira (cada mês tem um boleto novo).</span>
     </div>
   );
 }
@@ -63,7 +68,7 @@ function validar(r: Rascunho): Partial<Record<keyof Rascunho, string>> {
   if (r.tipo !== "Entrada" && r.tipo !== "Saída") e.tipo = "Escolha Entrada ou Saída.";
   if (r.categoria === "") e.categoria = "Escolha a categoria.";
   if (r.valor === null || r.valor <= 0) e.valor = "O valor deve ser positivo.";
-  if (!r.id && r.recorrente === "Mensal" && (r.vezes === null || !Number.isInteger(r.vezes) || r.vezes < 2 || r.vezes > MAX_PARCELAS))
+  if (!r.id && ehRepeticao(r.recorrente) && (r.vezes === null || !Number.isInteger(r.vezes) || r.vezes < 2 || r.vezes > MAX_PARCELAS))
     e.vezes = `Informe quantas vezes, de 2 a ${MAX_PARCELAS}.`;
   return e;
 }
@@ -75,7 +80,8 @@ const mudaChave = (a: Lancamento, b: Rascunho) =>
 /** "Serão criados 10 lançamentos: de 10/01/2027 a 10/10/2027." */
 function resumoParcelas(r: Rascunho): string {
   if (!r.vencimento || !r.vezes || r.vezes < 2 || r.vezes > MAX_PARCELAS || !Number.isInteger(r.vezes)) return "";
-  const p = gerarParcelas({ ...r, descricao: r.descricao || "x" }, r.vezes, () => "");
+  if (!ehRepeticao(r.recorrente)) return "";
+  const p = gerarParcelas({ ...r, descricao: r.descricao || "x" }, r.vezes, () => "", r.recorrente);
   return `Serão criados ${r.vezes} lançamentos (${semMarcaDeParcela(r.descricao) || "conta"} (1/${r.vezes}) … (${r.vezes}/${r.vezes})): de ${formatarData(p[0]!.vencimento)} a ${formatarData(p.at(-1)!.vencimento)}.`;
 }
 
@@ -109,8 +115,8 @@ export function Lancamentos() {
       alterarEstado((s) => ({ ...s, lancamentos: s.lancamentos.map((l) => (l.id === id ? semCodigoVazio({ ...base, id }) : l)) }));
     } else {
       // Novas linhas sempre no final; contas mensais entram com todas as parcelas de uma vez.
-      const total = base.recorrente === "Mensal" ? vezes ?? 1 : 1;
-      const novas = gerarParcelas(semCodigoVazio(base), total, novoId);
+      const total = ehRepeticao(base.recorrente) ? vezes ?? 1 : 1;
+      const novas = gerarParcelas(semCodigoVazio(base), total, novoId, ehRepeticao(base.recorrente) ? base.recorrente : "Mensal");
       alterarEstado((s) => ({ ...s, lancamentos: [...s.lancamentos, ...novas] }));
     }
     setEditando(null);
@@ -138,7 +144,7 @@ export function Lancamentos() {
   return (
     <Tela
       titulo="Lançamentos"
-      ajuda="Registre aqui todas as entradas e saídas. Novos lançamentos entram sempre no final da lista. Não reordene nem apague lançamentos depois de dar baixa em Contas a Pagar/Receber (a baixa acompanha a ordem dos lançamentos). Toque em um lançamento para editar ou duplicar. Para contas mensais, escolha Repetir = Mensal e quantas vezes: todas as parcelas são criadas na hora, com (1/10), (2/10)… no nome."
+      ajuda="Registre aqui todas as entradas e saídas. Novos lançamentos entram sempre no final da lista. Não reordene nem apague lançamentos depois de dar baixa em Contas a Pagar/Receber (a baixa acompanha a ordem dos lançamentos). Toque em um lançamento para editar ou duplicar. Para contas que se repetem, escolha Repetir = Mensal ou Semanal e quantas vezes: todas as parcelas são criadas na hora, com (1/10), (2/10)… no nome."
     >
       <div className="botoes">
         <button className="botao primario" onClick={() => abrir(NOVO())}>+ Novo lançamento</button>
@@ -187,22 +193,23 @@ export function Lancamentos() {
               onChange={(v) => setEditando({ ...editando, tipo: v, categoria: categoriasDoTipo(estado.parametros, v).includes(editando.categoria) ? editando.categoria : "" })}
             />
             {editando.id ? (
-              <div className="campo"><span>Repetir</span><span className="sec" style={{ minHeight: 44, display: "flex", alignItems: "center" }}>{editando.recorrente === "Mensal" ? "Mensal (parcela)" : "Não"}</span></div>
+              <div className="campo"><span>Repetir</span><span className="sec" style={{ minHeight: 44, display: "flex", alignItems: "center" }}>{ehRepeticao(editando.recorrente) ? `${editando.recorrente} (parcela)` : "Não"}</span></div>
             ) : (
-              <CampoLista rotulo="Repetir" valor={editando.recorrente} opcoes={["", "Mensal"]}
-                onChange={(v) => setEditando({ ...editando, recorrente: v, vezes: v === "Mensal" ? editando.vezes && editando.vezes > 1 ? editando.vezes : 12 : 1 })} />
+              <CampoLista rotulo="Repetir" valor={editando.recorrente} opcoes={["", ...FREQUENCIAS]}
+                onChange={(v) => setEditando({ ...editando, recorrente: v, vezes: ehRepeticao(v) ? editando.vezes && editando.vezes > 1 ? editando.vezes : v === "Semanal" ? 4 : 12 : 1 })} />
             )}
           </div>
           <CampoLista rotulo="Categoria" valor={editando.categoria} opcoes={["", ...cats]} erro={erros.categoria} onChange={(v) => setEditando({ ...editando, categoria: v })} />
           <CampoValor rotulo="Valor" valor={editando.valor} erro={erros.valor} onChange={(v) => setEditando({ ...editando, valor: v })} />
-          {!editando.id && editando.recorrente === "Mensal" && (
+          {!editando.id && ehRepeticao(editando.recorrente) && (
             <>
               <CampoNumero inteiro rotulo="Quantas vezes (parcelas)" valor={editando.vezes} erro={erros.vezes} onChange={(v) => setEditando({ ...editando, vezes: v })} />
               <p className="sec" style={{ marginTop: -6 }}>{resumoParcelas(editando)}</p>
             </>
           )}
           {editando.tipo === "Saída" && (
-            <CampoCodigo valor={editando.codigoPagamento ?? ""} onChange={(v) => setEditando({ ...editando, codigoPagamento: v })} />
+            <CampoCodigo valor={editando.codigoPagamento ?? ""} onChange={(v) => setEditando({ ...editando, codigoPagamento: v })}
+              aoLer={(l) => setEditando((e) => e && { ...e, codigoPagamento: l.codigo, valor: l.valor ?? e.valor, vencimento: l.vencimento ?? e.vencimento })} />
           )}
           <div className="botoes">
             <button className="botao primario" onClick={salvar}>Salvar</button>

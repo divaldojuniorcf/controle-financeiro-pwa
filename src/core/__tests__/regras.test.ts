@@ -252,3 +252,54 @@ describe("Pesquisa por nome em Contas", () => {
     expect(pesquisarItens(c.pagar, "xyz")).toEqual([]);
   });
 });
+
+describe("Categorias sem limite (pedido da usuária)", () => {
+  it("todas as categorias cadastradas aparecem no menu e no Dashboard", async () => {
+    const { categoriasDoTipo } = await import("../dashboard");
+    const muitas = Array.from({ length: 20 }, (_, k) => `Saída ${k + 1}`);
+    const p = { ...PARAMETROS_PADRAO, categoriasSaida: [...muitas, ""], categoriasEntrada: ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"] };
+    expect(categoriasDoTipo(p, "Saída")).toHaveLength(20);
+    expect(categoriasDoTipo(p, "Entrada")).toHaveLength(10);
+    const e = { lancamentos: [], investimentos: [], baixas: [], parametros: { ...p, hojeFixo: "2026-12-12" } };
+    const d = calcularDashboard(contasDoEstado(e), null);
+    expect(d.categoriasSaida).toHaveLength(20);
+    expect(d.fontesEntrada).toHaveLength(10);
+  });
+});
+
+describe("Repetição semanal (pedido da usuária)", () => {
+  it("vencimento e entrada avançam 7 dias; nome com (1/N) e Recorrente = Semanal", () => {
+    const base = { dataEntrada: "2026-12-11", vencimento: "2026-12-12", descricao: "Diária", tipo: "Entrada", categoria: "Salário", valor: 300, recorrente: "Semanal" };
+    const ps = gerarParcelas(base, 4, () => "id", "Semanal");
+    expect(ps.map((p) => [p.descricao, p.vencimento, p.dataEntrada, p.recorrente])).toEqual([
+      ["Diária (1/4)", "2026-12-12", "2026-12-11", "Semanal"],
+      ["Diária (2/4)", "2026-12-19", "2026-12-18", "Semanal"],
+      ["Diária (3/4)", "2026-12-26", "2026-12-25", "Semanal"],
+      ["Diária (4/4)", "2027-01-02", "2027-01-01", "Semanal"],
+    ]);
+  });
+  it("sem frequência continua mensal", () => {
+    const ps = gerarParcelas({ dataEntrada: null, vencimento: "2027-01-31", descricao: "Aluguel", tipo: "Saída", categoria: "Moradia", valor: 1, recorrente: "Mensal" }, 2, () => "id");
+    expect(ps.map((p) => [p.vencimento, p.recorrente])).toEqual([["2027-01-31", "Mensal"], ["2027-02-28", "Mensal"]]);
+  });
+});
+
+describe("Contas: ver por mês escolhido (pedido da usuária)", () => {
+  it("mostra o mês inteiro escolhido, com o total e o que falta pagar", () => {
+    const e = estado([
+      lanc({ descricao: "Nov", vencimento: "2026-11-20", valor: 50 }),
+      lanc({ descricao: "Jan1", vencimento: "2027-01-01", valor: 100 }),
+      lanc({ descricao: "Jan31", vencimento: "2027-01-31", valor: 200 }),
+      lanc({ descricao: "Fev", vencimento: "2027-02-01", valor: 300 }),
+    ]);
+    const c = contasDoEstado(e);
+    const jan = { dataEscolhida: null, visualizar: "Mês escolhido" as const, mesEscolhido: isoParaSerial("2027-01-15") };
+    expect(listaDeContas(c.pagar, jan, c.hoje).map((i) => i.descricao)).toEqual(["Jan1", "Jan31"]);
+    expect(cardsDeContas(c.pagar, jan, c.hoje)).toMatchObject({ totalNoPeriodo: 300, emAbertoNoPeriodo: 300 });
+    e.baixas = alternarBaixas(e.baixas, [c.pagar.find((i) => i.descricao === "Jan1")!], "Pagar", "2026-12-12");
+    const c2 = contasDoEstado(e);
+    expect(cardsDeContas(c2.pagar, jan, c2.hoje)).toMatchObject({ totalNoPeriodo: 300, emAbertoNoPeriodo: 200 });
+    expect(tituloDaLista("Pagar", jan)).toBe("CONTAS DE JANEIRO/2027 (pagas no final)");
+    expect(tituloDaLista("Receber", jan)).toBe("RECEBIMENTOS DE JANEIRO/2027 (recebidos no final)");
+  });
+});

@@ -14,7 +14,7 @@ export interface Lancamento {
   tipo: string; // "Entrada" | "Saída" (texto livre na planilha; só esses dois geram itens)
   categoria: string;
   valor: number | null;
-  recorrente: string; // "" | "Mensal"
+  recorrente: string; // "" | "Mensal" | "Semanal"
   /** Como foi pago (contas instantâneas). */
   formaPagamento?: "dinheiro" | "pix" | "debito" | "cartao";
   /** Pix copia e cola ou linha digitável/código de barras do boleto (só para saídas; não existe na planilha). */

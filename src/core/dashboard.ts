@@ -5,13 +5,11 @@ import { fixo, somar } from "./numeros";
 import type { ItemConta, Parametros } from "./tipos";
 
 /** Quantas categorias a planilha lê para o Dashboard (Parâmetros!A10:A21 e C10:C17). */
-export const LINHAS_CATEGORIAS_SAIDA = 12;
-export const LINHAS_CATEGORIAS_ENTRADA = 8;
 
 /** Listas CatSaida e CatEntrada da planilha: menu de Categoria conforme o Tipo. */
 export function categoriasDoTipo(p: Parametros, tipo: string): string[] {
-  if (tipo === "Saída") return p.categoriasSaida.slice(0, LINHAS_CATEGORIAS_SAIDA).filter((c) => c !== "");
-  if (tipo === "Entrada") return p.categoriasEntrada.slice(0, LINHAS_CATEGORIAS_ENTRADA).filter((c) => c !== "");
+  if (tipo === "Saída") return p.categoriasSaida.filter((c) => c !== "");
+  if (tipo === "Entrada") return p.categoriasEntrada.filter((c) => c !== "");
   return [];
 }
 
@@ -134,7 +132,7 @@ export function calcularDashboard(
   });
 
   // Categorias de saída (mês)
-  const catS = parametros.categoriasSaida.slice(0, LINHAS_CATEGORIAS_SAIDA).filter((c) => c !== "");
+  const catS = parametros.categoriasSaida.filter((c) => c !== "");
   const valoresS = catS.map((c) => soma(daCategoria(pagMes, c)));
   const somaS = somar(valoresS);
   const categoriasSaida = catS.map((categoria, k) => ({
@@ -145,7 +143,7 @@ export function calcularDashboard(
   }));
 
   // Fontes de entrada (mês)
-  const catE = parametros.categoriasEntrada.slice(0, LINHAS_CATEGORIAS_ENTRADA).filter((c) => c !== "");
+  const catE = parametros.categoriasEntrada.filter((c) => c !== "");
   const valoresE = catE.map((c) => soma(daCategoria(recMes, c)));
   const somaE = somar(valoresE);
   const fontesEntrada = catE.map((categoria, k) => ({

@@ -6,8 +6,8 @@ import { cifrarDados, type Chaves, type CifradoQualquer } from "./cripto";
 
 export interface EstadoUi {
   dataAnalise: DataISO | null;
-  filtroPagar: { dataEscolhida: DataISO | null; visualizar: Visualizar };
-  filtroReceber: { dataEscolhida: DataISO | null; visualizar: Visualizar };
+  filtroPagar: { dataEscolhida: DataISO | null; visualizar: Visualizar; mesEscolhido?: DataISO | null };
+  filtroReceber: { dataEscolhida: DataISO | null; visualizar: Visualizar; mesEscolhido?: DataISO | null };
   dataPagasRecebidas: DataISO | null;
   /** Data e hora (ISO) do último "Exportar JSON". */
   ultimoBackup: string | null;

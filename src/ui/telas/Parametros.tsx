@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useApp } from "../../app/estado";
 import { aplicarCsv, exportarCsv, exportarJson, lerJson, resumoDaImportacao } from "../../app/transferencia";
-import { LINHAS_CATEGORIAS_ENTRADA, LINHAS_CATEGORIAS_SAIDA } from "../../core/dashboard";
 import { formatarData, hojeDoAparelho } from "../../core/datas";
 import { limitePossoComprar } from "../../core/possoComprar";
 import type { Parametros as P } from "../../core/tipos";
@@ -16,7 +15,7 @@ import { CampoData, CampoNumero, Faixa, Tela } from "../componentes";
 /** Nomes que a planilha usa nas regras e não podem mudar. */
 const FIXAS = new Set(["Investimentos", "Rendimentos de investimentos"]);
 
-function ListaCategorias({ titulo, itens, limite, onChange }: { titulo: string; itens: string[]; limite: number; onChange: (l: string[]) => void }) {
+function ListaCategorias({ titulo, itens, onChange }: { titulo: string; itens: string[]; onChange: (l: string[]) => void }) {
   const [nova, setNova] = useState("");
   return (
     <>
@@ -44,11 +43,6 @@ function ListaCategorias({ titulo, itens, limite, onChange }: { titulo: string; 
           </div>
         ))}
       </div>
-      {itens.length > limite && (
-        <p className="aviso">
-          Como na planilha, só as {limite} primeiras aparecem no menu de Categoria e no Dashboard.
-        </p>
-      )}
       <div className="botoes">
         <input className="campo" style={{ flex: "2 1 160px", minHeight: 44, padding: "8px 10px", border: "1px solid #b7c3d4", borderRadius: 8, fontSize: 16, color: "var(--editavel)" }}
           placeholder="Nova categoria" value={nova} onChange={(e) => setNova(e.target.value)} />
@@ -305,8 +299,8 @@ export function Parametros() {
       </div>
       <p className="sec" style={{ marginTop: -6 }}>Sem o dia do fechamento, o app considera 7 dias antes do vencimento.</p>
 
-      <ListaCategorias titulo="Categorias de saída" itens={p.categoriasSaida} limite={LINHAS_CATEGORIAS_SAIDA} onChange={(l) => mudar({ categoriasSaida: l })} />
-      <ListaCategorias titulo="Categorias de entrada" itens={p.categoriasEntrada} limite={LINHAS_CATEGORIAS_ENTRADA} onChange={(l) => mudar({ categoriasEntrada: l })} />
+      <ListaCategorias titulo="Categorias de saída" itens={p.categoriasSaida} onChange={(l) => mudar({ categoriasSaida: l })} />
+      <ListaCategorias titulo="Categorias de entrada" itens={p.categoriasEntrada} onChange={(l) => mudar({ categoriasEntrada: l })} />
       <p className="ajuda">Obs.: 'Investimentos' = aportes (saída). 'Rendimentos de investimentos' = rendimentos no resgate (entrada). Mantenha esses nomes.</p>
 
       <Faixa cor="tabela">Backup e dados</Faixa>

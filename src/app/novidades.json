@@ -1,5 +1,15 @@
 [
   {
+    "versao": "2026-12-13",
+    "titulo": "Novidades no seu app",
+    "itens": [
+      "Leitor pela câmera: em Lançamentos, toque em \"Ler pela câmera\" e aponte para o código de barras do boleto ou o QR Code do Pix. O app preenche o código, o valor e o vencimento.",
+      "Repetir semanal: além de mensal, as contas podem se repetir toda semana (para quem recebe por semana).",
+      "Contas a Pagar e a Receber por mês: em Visualizar, escolha \"Mês escolhido\" e veja o mês inteiro, com o total e quanto falta pagar.",
+      "Categorias sem limite: cadastre quantas quiser em Parâmetros, sem precisar apagar nenhuma."
+    ]
+  },
+  {
     "versao": "2026-12-12",
     "titulo": "Novidades no seu app",
     "itens": [

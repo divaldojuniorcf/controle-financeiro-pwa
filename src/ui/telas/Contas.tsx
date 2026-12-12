@@ -1,8 +1,8 @@
 import { useCallback, useMemo, useState } from "react";
 import { useApp } from "../../app/estado";
 import { alternarBaixas } from "../../core/baixas";
-import { cardsDeContas, listaDeContas, marcasPorDia, pesquisarItens, situacaoDoItem, TEXTOS_CONTAS, tituloDaLista, type FiltroContas, type Visualizar } from "../../core/contas";
-import { formatarData, hojeDoAparelho, isoParaSerial } from "../../core/datas";
+import { cardsDeContas, listaDeContas, marcasPorDia, OPCOES_VISUALIZAR, pesquisarItens, situacaoDoItem, TEXTOS_CONTAS, tituloDaLista, type FiltroContas, type Visualizar } from "../../core/contas";
+import { edate, formatarData, hojeDoAparelho, isoParaSerial, primeiroDiaDoMes, serialParaIso } from "../../core/datas";
 import { moeda } from "../../core/numeros";
 import { analisarCodigo } from "../../core/pagamento";
 import type { ItemConta, TipoBaixa } from "../../core/tipos";
@@ -16,7 +16,10 @@ export function Contas({ tipo }: { tipo: TipoBaixa }) {
   const t = TEXTOS_CONTAS[tipo];
   const chaveFiltro = tipo === "Pagar" ? "filtroPagar" : "filtroReceber";
   const f = ui[chaveFiltro];
-  const filtro: FiltroContas = { dataEscolhida: f.dataEscolhida ? isoParaSerial(f.dataEscolhida) : null, visualizar: f.visualizar };
+  const mesEscolhido = primeiroDiaDoMes(f.mesEscolhido ? isoParaSerial(f.mesEscolhido) : contas.hoje);
+  const filtro: FiltroContas = { dataEscolhida: f.dataEscolhida ? isoParaSerial(f.dataEscolhida) : null, visualizar: f.visualizar, mesEscolhido };
+  const porMes = f.visualizar === "Mês escolhido";
+  const irParaMes = (s: number) => mudarFiltro({ mesEscolhido: serialParaIso(primeiroDiaDoMes(s)) });
   const itens = tipo === "Pagar" ? contas.pagar : contas.receber;
 
   const [busca, setBusca] = useState("");
@@ -24,7 +27,7 @@ export function Contas({ tipo }: { tipo: TipoBaixa }) {
   // Com texto na pesquisa, a lista mostra as contas com esse nome em qualquer data.
   const lista = useMemo(
     () => (pesquisando ? pesquisarItens(itens, busca) : listaDeContas(itens, filtro, contas.hoje)),
-    [itens, filtro.dataEscolhida, filtro.visualizar, contas.hoje, busca, pesquisando],
+    [itens, filtro.dataEscolhida, filtro.visualizar, mesEscolhido, contas.hoje, busca, pesquisando],
   );
   const cards = cardsDeContas(itens, filtro, contas.hoje);
   const marcas = useMemo(() => marcasPorDia(itens), [itens]);
@@ -65,13 +68,25 @@ export function Contas({ tipo }: { tipo: TipoBaixa }) {
   return (
     <Tela titulo={t.titulo} ajuda={`${t.ajuda} Para marcar vários de uma vez, toque em "Marcar vários".`}>
       <div>
-        <CalendarioFiltro rotulo="Data escolhida (vazio = mês atual)" valor={f.dataEscolhida} marcas={marcas} hoje={contas.hoje} onChange={(v) => mudarFiltro({ dataEscolhida: v })} />
-        <CampoLista rotulo="Visualizar" valor={f.visualizar} opcoes={["Data / mês atual", "Todas as datas"]} onChange={(v) => mudarFiltro({ visualizar: v as Visualizar })} />
+        <CampoLista rotulo="Visualizar" valor={f.visualizar} opcoes={OPCOES_VISUALIZAR} onChange={(v) => mudarFiltro({ visualizar: v as Visualizar })} />
+        {porMes ? (
+          <div className="campo amarelo">
+            <span>Mês</span>
+            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+              <button className="botao" aria-label="Mês anterior" onClick={() => irParaMes(edate(mesEscolhido, -1))}>◀</button>
+              <input type="month" aria-label="Mês escolhido" style={{ flex: 1 }} value={serialParaIso(mesEscolhido).slice(0, 7)}
+                onChange={(e) => e.target.value && irParaMes(isoParaSerial(`${e.target.value}-01`))} />
+              <button className="botao" aria-label="Próximo mês" onClick={() => irParaMes(edate(mesEscolhido, 1))}>▶</button>
+            </div>
+          </div>
+        ) : (
+          <CalendarioFiltro rotulo="Data escolhida (vazio = mês atual)" valor={f.dataEscolhida} marcas={marcas} hoje={contas.hoje} onChange={(v) => mudarFiltro({ dataEscolhida: v })} />
+        )}
       </div>
 
       <div className="cards">
-        <Card rotulo="Total no período" valor={cards.totalNoPeriodo} />
-        <Card rotulo="Em aberto no período" valor={cards.emAbertoNoPeriodo} />
+        <Card rotulo={porMes ? "Total do mês" : "Total no período"} valor={cards.totalNoPeriodo} />
+        <Card rotulo={porMes ? (tipo === "Pagar" ? "A pagar no mês (em aberto)" : "A receber no mês (em aberto)") : "Em aberto no período"} valor={cards.emAbertoNoPeriodo} />
         <Card rotulo="Total em aberto (todas as datas)" valor={cards.totalEmAberto} />
         <Card rotulo={t.emAtraso} valor={cards.emAtraso} classe={cards.emAtraso > 0 ? "neg" : ""} />
       </div>

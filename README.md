@@ -192,7 +192,7 @@ Para trocar a senha de administração: `npx wrangler secret put ADMIN_SENHA` na
 | Macro `GerarRecorrentes` | `src/core/recorrencia.ts`: roda ao abrir o app, ao importar e ao mudar Recorrente |
 | Chave do item | Igual à da planilha, inclusive a vírgula decimal e os 15 dígitos (`…\|89,9999999999999\|1`), para as baixas importadas continuarem valendo |
 | HOJE() em Parâmetros | Data atual do aparelho ou data fixa |
-| Listas CatSaida / CatEntrada | As 12 primeiras categorias de saída e as 8 primeiras de entrada, como os intervalos da planilha |
+| Listas CatSaida / CatEntrada | Todas as categorias cadastradas em Parâmetros (a planilha limitava a 12 de saída e 8 de entrada; o limite foi retirado a pedido da usuária) |
 
 Estrutura:
 
