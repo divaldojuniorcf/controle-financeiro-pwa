@@ -1,10 +1,10 @@
-import { ano, eomonth, nomeDoMes, primeiroDiaDoMes } from "./datas";
+import { ano, eomonth, formatarData, nomeDoMes, primeiroDiaDoMes } from "./datas";
 import { somar } from "./numeros";
 import type { ItemConta, TipoBaixa } from "./tipos";
 
-/** "Mês escolhido": o mês inteiro que a pessoa escolher (pedido da usuária). */
-export type Visualizar = "Data / mês atual" | "Mês escolhido" | "Todas as datas";
-export const OPCOES_VISUALIZAR: Visualizar[] = ["Data / mês atual", "Mês escolhido", "Todas as datas"];
+/** "Mês escolhido": o mês inteiro. "Período": de uma data até outra (um dia só, se forem iguais). Pedidos da usuária. */
+export type Visualizar = "Data / mês atual" | "Mês escolhido" | "Período" | "Todas as datas";
+export const OPCOES_VISUALIZAR: Visualizar[] = ["Data / mês atual", "Mês escolhido", "Período", "Todas as datas"];
 
 export interface FiltroContas {
   /** Serial da data escolhida; null = mês de Hoje. */
@@ -12,6 +12,16 @@ export interface FiltroContas {
   visualizar: Visualizar;
   /** Serial de um dia do mês escolhido (modo "Mês escolhido"); null = mês de Hoje. */
   mesEscolhido?: number | null;
+  /** Modo "Período" (seriais); vazios = do dia 1 do mês de Hoje até Hoje. */
+  periodoDe?: number | null;
+  periodoAte?: number | null;
+}
+
+/** Período do modo "Período": de/até (em qualquer ordem); vazio = do dia 1 do mês de Hoje até Hoje. */
+export function periodoEscolhido(filtro: FiltroContas, hoje: number): Periodo {
+  const de = filtro.periodoDe ?? primeiroDiaDoMes(hoje);
+  const ate = filtro.periodoAte ?? hoje;
+  return { inicio: Math.min(de, ate), fim: Math.max(de, ate) };
 }
 
 export interface Periodo {
@@ -30,8 +40,8 @@ const dentro = (v: number, p: Periodo) => v >= p.inicio && v <= p.fim;
 /** Itens do filtro (seção 4.6), sem ordenar. */
 export function filtrarItens(itens: ItemConta[], filtro: FiltroContas, hoje: number): ItemConta[] {
   if (filtro.visualizar === "Todas as datas") return itens;
-  const p = filtro.visualizar === "Mês escolhido"
-    ? periodoDoFiltro(null, filtro.mesEscolhido ?? hoje)
+  const p = filtro.visualizar === "Mês escolhido" ? periodoDoFiltro(null, filtro.mesEscolhido ?? hoje)
+    : filtro.visualizar === "Período" ? periodoEscolhido(filtro, hoje)
     : periodoDoFiltro(filtro.dataEscolhida, hoje);
   return itens.filter((i) => dentro(i.vencimento, p));
 }
@@ -96,10 +106,12 @@ export const TEXTOS_CONTAS = {
   },
 } as const;
 
-export function tituloDaLista(tipo: TipoBaixa, filtro: FiltroContas): string {
+export function tituloDaLista(tipo: TipoBaixa, filtro: FiltroContas, hoje = 0): string {
   const t = TEXTOS_CONTAS[tipo];
+  const p = periodoEscolhido(filtro, hoje);
   const base =
     filtro.visualizar === "Todas as datas" ? t.listaTodas
+      : filtro.visualizar === "Período" ? (p.inicio === p.fim ? `${t.listaDoMes} ${formatarData(p.inicio)}` : `${t.listaDoMes} ${formatarData(p.inicio)} A ${formatarData(p.fim)}`)
       : filtro.visualizar === "Mês escolhido" ? `${t.listaDoMes} ${nomeDoMes(filtro.mesEscolhido ?? 0).toUpperCase()}/${ano(filtro.mesEscolhido ?? 0)}`
       : filtro.dataEscolhida === null ? t.listaMes
       : t.listaData;

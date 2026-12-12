@@ -1,12 +1,12 @@
 import { useCallback, useMemo, useState } from "react";
 import { useApp } from "../../app/estado";
 import { alternarBaixas } from "../../core/baixas";
-import { cardsDeContas, listaDeContas, marcasPorDia, OPCOES_VISUALIZAR, pesquisarItens, situacaoDoItem, TEXTOS_CONTAS, tituloDaLista, type FiltroContas, type Visualizar } from "../../core/contas";
+import { cardsDeContas, listaDeContas, marcasPorDia, OPCOES_VISUALIZAR, periodoEscolhido, pesquisarItens, situacaoDoItem, TEXTOS_CONTAS, tituloDaLista, type FiltroContas, type Visualizar } from "../../core/contas";
 import { edate, formatarData, hojeDoAparelho, isoParaSerial, primeiroDiaDoMes, serialParaIso } from "../../core/datas";
 import { moeda } from "../../core/numeros";
 import { analisarCodigo } from "../../core/pagamento";
 import type { ItemConta, TipoBaixa } from "../../core/tipos";
-import { Aviso, CalendarioFiltro, CampoLista, Card, copiarTexto, Faixa, Tela } from "../componentes";
+import { Aviso, CalendarioFiltro, CampoData, CampoLista, Card, copiarTexto, Faixa, Tela } from "../componentes";
 
 const COLUNAS = "44px 1fr auto";
 
@@ -17,7 +17,11 @@ export function Contas({ tipo }: { tipo: TipoBaixa }) {
   const chaveFiltro = tipo === "Pagar" ? "filtroPagar" : "filtroReceber";
   const f = ui[chaveFiltro];
   const mesEscolhido = primeiroDiaDoMes(f.mesEscolhido ? isoParaSerial(f.mesEscolhido) : contas.hoje);
-  const filtro: FiltroContas = { dataEscolhida: f.dataEscolhida ? isoParaSerial(f.dataEscolhida) : null, visualizar: f.visualizar, mesEscolhido };
+  const periodoDe = f.periodoDe ? isoParaSerial(f.periodoDe) : null;
+  const periodoAte = f.periodoAte ? isoParaSerial(f.periodoAte) : null;
+  const filtro: FiltroContas = { dataEscolhida: f.dataEscolhida ? isoParaSerial(f.dataEscolhida) : null, visualizar: f.visualizar, mesEscolhido, periodoDe, periodoAte };
+  const porPeriodo = f.visualizar === "Período";
+  const periodo = periodoEscolhido(filtro, contas.hoje);
   const porMes = f.visualizar === "Mês escolhido";
   const irParaMes = (s: number) => mudarFiltro({ mesEscolhido: serialParaIso(primeiroDiaDoMes(s)) });
   const itens = tipo === "Pagar" ? contas.pagar : contas.receber;
@@ -27,7 +31,7 @@ export function Contas({ tipo }: { tipo: TipoBaixa }) {
   // Com texto na pesquisa, a lista mostra as contas com esse nome em qualquer data.
   const lista = useMemo(
     () => (pesquisando ? pesquisarItens(itens, busca) : listaDeContas(itens, filtro, contas.hoje)),
-    [itens, filtro.dataEscolhida, filtro.visualizar, mesEscolhido, contas.hoje, busca, pesquisando],
+    [itens, filtro.dataEscolhida, filtro.visualizar, mesEscolhido, periodoDe, periodoAte, contas.hoje, busca, pesquisando],
   );
   const cards = cardsDeContas(itens, filtro, contas.hoje);
   const marcas = useMemo(() => marcasPorDia(itens), [itens]);
@@ -69,7 +73,12 @@ export function Contas({ tipo }: { tipo: TipoBaixa }) {
     <Tela titulo={t.titulo} ajuda={`${t.ajuda} Para marcar vários de uma vez, toque em "Marcar vários".`}>
       <div>
         <CampoLista rotulo="Visualizar" valor={f.visualizar} opcoes={OPCOES_VISUALIZAR} onChange={(v) => mudarFiltro({ visualizar: v as Visualizar })} />
-        {porMes ? (
+        {porPeriodo ? (
+          <div className="linha-campos">
+            <CampoData rotulo="De" amarelo valor={serialParaIso(periodo.inicio)} onChange={(v) => mudarFiltro({ periodoDe: v })} />
+            <CampoData rotulo="Até" amarelo valor={serialParaIso(periodo.fim)} onChange={(v) => mudarFiltro({ periodoAte: v })} />
+          </div>
+        ) : porMes ? (
           <div className="campo amarelo">
             <span>Mês</span>
             <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
@@ -98,7 +107,7 @@ export function Contas({ tipo }: { tipo: TipoBaixa }) {
           {pesquisando && <button type="button" className="botao" onClick={() => setBusca("")}>Limpar</button>}
         </div>
       </label>
-      <Faixa cor="tabela">{pesquisando ? `RESULTADOS PARA "${busca.trim().toUpperCase()}" (todas as datas)` : tituloDaLista(tipo, filtro)}</Faixa>
+      <Faixa cor="tabela">{pesquisando ? `RESULTADOS PARA "${busca.trim().toUpperCase()}" (todas as datas)` : tituloDaLista(tipo, filtro, contas.hoje)}</Faixa>
       <div className="botoes">
         {!varios ? (
           <button className="botao" onClick={() => setVarios(true)} disabled={lista.length === 0}>Marcar vários</button>

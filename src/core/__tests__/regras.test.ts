@@ -303,3 +303,32 @@ describe("Contas: ver por mês escolhido (pedido da usuária)", () => {
     expect(tituloDaLista("Receber", jan)).toBe("RECEBIMENTOS DE JANEIRO/2027 (recebidos no final)");
   });
 });
+
+describe("Contas: ver por período (pedido da usuária)", () => {
+  const e = estado([
+    lanc({ descricao: "D1", vencimento: "2026-12-01", valor: 10 }),
+    lanc({ descricao: "D10", vencimento: "2026-12-10", valor: 20 }),
+    lanc({ descricao: "D20", vencimento: "2026-12-20", valor: 30 }),
+    lanc({ descricao: "D21", vencimento: "2026-12-21", valor: 40 }),
+  ], "2026-12-20");
+  const c = contasDoEstado(e);
+  const s = (iso: string) => isoParaSerial(iso);
+
+  it("do dia escolhido até outro dia, incluindo os dois", () => {
+    const f = { dataEscolhida: null, visualizar: "Período" as const, periodoDe: s("2026-12-01"), periodoAte: s("2026-12-20") };
+    expect(listaDeContas(c.pagar, f, c.hoje).map((i) => i.descricao)).toEqual(["D1", "D10", "D20"]);
+    expect(cardsDeContas(c.pagar, f, c.hoje).totalNoPeriodo).toBe(60);
+    expect(tituloDaLista("Pagar", f, c.hoje)).toBe("CONTAS DE 01/12/2026 A 20/12/2026 (pagas no final)");
+  });
+  it("um dia só quando De e Até são iguais; datas invertidas também funcionam", () => {
+    const um = { dataEscolhida: null, visualizar: "Período" as const, periodoDe: s("2026-12-10"), periodoAte: s("2026-12-10") };
+    expect(listaDeContas(c.pagar, um, c.hoje).map((i) => i.descricao)).toEqual(["D10"]);
+    expect(tituloDaLista("Pagar", um, c.hoje)).toBe("CONTAS DE 10/12/2026 (pagas no final)");
+    const invertido = { ...um, periodoDe: s("2026-12-21"), periodoAte: s("2026-12-20") };
+    expect(listaDeContas(c.pagar, invertido, c.hoje).map((i) => i.descricao)).toEqual(["D20", "D21"]);
+  });
+  it("sem datas: do dia 1 do mês até hoje", () => {
+    const f = { dataEscolhida: null, visualizar: "Período" as const };
+    expect(listaDeContas(c.pagar, f, c.hoje).map((i) => i.descricao)).toEqual(["D1", "D10", "D20"]);
+  });
+});
