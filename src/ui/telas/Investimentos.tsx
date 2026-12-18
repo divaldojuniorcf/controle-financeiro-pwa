@@ -48,7 +48,7 @@ export function Investimentos() {
   return (
     <Tela
       titulo="Investimentos"
-      ajuda="Preencha os campos em azul (aporte, ativo, valor, rentabilidade ao ano e data de resgate). Rendimento calculado por juros compostos (base 365 dias). Aportes futuros entram na carteira como planejados."
+      ajuda="Preencha os campos em roxo (aporte, ativo, valor, rentabilidade ao ano e data de resgate). Rendimento calculado por juros compostos (base 365 dias). Aportes futuros entram na carteira como planejados."
     >
       <div className="cards">
         <Card rotulo="Total investido (carteira)" valor={r.totalInvestido} />

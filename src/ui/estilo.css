@@ -1,17 +1,21 @@
-/* Cores e hierarquia da planilha (seção 7 da especificação). */
+/* Cores e hierarquia da planilha (seção 7 da especificação).
+   Base em preto, grafite e cinzas (como o ícone), com um roxo vivo de destaque:
+   o roxo marca o que se pode editar e o que está selecionado. */
 :root {
   --titulo: #111214;
   --ajuda: #5f6368;
   --cab-tabela: #2a2d31;
   --zebra: #f2f3f4;
   --borda: #c9cdd0;
-  --editavel: #111214;
-  --amarelo: #e6e7e8;
+  --destaque: #5b4fe0;
+  --editavel: #4b3fd1;
+  /* "Campo amarelo" da planilha (filtros e datas de análise): aqui, fundo lilás com texto roxo. */
+  --amarelo: #efedfe;
   --faixa-escura: #111214;
   --faixa-mes: #3c4043;
-  --faixa-cinza: #959ea1;
-  --positivo: #00703c;
-  --negativo: #c00000;
+  --faixa-cinza: #6b7176;
+  --positivo: #00843f;
+  --negativo: #d11a1a;
   --cab-apoio: #e6e7e8;
   --fundo: #ffffff;
   --fundo-suave: #f5f5f6;
@@ -59,8 +63,9 @@ button, input, select { font: inherit; }
   width: 100%; min-height: 44px; padding: 8px 10px; border: 1px solid #c9cdd0; border-radius: 8px;
   background: #fff; color: var(--editavel); font-size: 16px; /* 16px evita zoom no iPhone */
 }
+.campo input:focus, .campo select:focus, textarea.codigo:focus { outline: none; border-color: var(--destaque); box-shadow: 0 0 0 3px rgba(91,79,224,.22); }
 .campo input[type="date"] { -webkit-appearance: none; appearance: none; }
-.campo.amarelo input { background: var(--amarelo); font-weight: 700; }
+.campo.amarelo input { background: var(--amarelo); font-weight: 700; border-color: #c9c3f7; }
 .campo .erro-campo { color: var(--negativo); font-size: 12px; }
 .linha-campos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .editavel { color: var(--editavel); }
@@ -98,7 +103,7 @@ button, input, select { font: inherit; }
   display: grid; place-items: center; align-content: center; gap: 2px; padding: 4px 0; font-size: 9.5px; line-height: 1.1; cursor: pointer;
 }
 .nav button svg { width: 22px; height: 22px; }
-.nav button.ativa { color: var(--titulo); font-weight: 700; }
+.nav button.ativa { color: var(--destaque); font-weight: 700; box-shadow: inset 0 3px 0 var(--destaque); }
 
 /* Folha (formulário por cima) */
 .fundo-folha { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
@@ -118,7 +123,7 @@ button, input, select { font: inherit; }
   color: #006100; font-size: 18px; font-weight: 700; display: grid; place-items: center; cursor: pointer; padding: 0;
 }
 .marcar.feito { background: #c6efce; border-color: #006100; }
-.marcar.sel { background: var(--cab-tabela); border-color: var(--cab-tabela); color: #fff; }
+.marcar.sel { background: var(--destaque); border-color: var(--destaque); color: #fff; }
 
 /* Aviso no topo (ex.: recorrências geradas) */
 .faixa-aviso {
@@ -151,7 +156,7 @@ input.pin { font-size: 24px !important; letter-spacing: .4em; text-align: center
 
 /* Calendário de "Data escolhida" */
 .campo-data {
-  flex: 1; min-height: 44px; padding: 8px 10px; border: 1px solid #c9cdd0; border-radius: 8px;
+  flex: 1; min-height: 44px; padding: 8px 10px; border: 1px solid #c9c3f7; border-radius: 8px;
   background: var(--amarelo); color: var(--editavel); font-size: 16px; font-weight: 700;
   display: flex; justify-content: space-between; align-items: center; cursor: pointer; text-align: left;
 }
@@ -163,8 +168,8 @@ input.pin { font-size: 24px !important; letter-spacing: .4em; text-align: center
   min-height: 44px; border: 1px solid #e6e7e8; border-radius: 8px; background: #fff; color: var(--texto);
   font-size: 15px; display: grid; justify-items: center; align-content: center; gap: 3px; padding: 4px 0; cursor: pointer;
 }
-.cal-dia.hoje { border: 2px solid var(--cab-tabela); font-weight: 700; }
-.cal-dia.sel { background: var(--cab-tabela); color: #fff; border-color: var(--cab-tabela); }
+.cal-dia.hoje { border: 2px solid var(--destaque); color: var(--destaque); font-weight: 700; }
+.cal-dia.sel { background: var(--destaque); color: #fff; border-color: var(--destaque); }
 .ponto { display: inline-block; width: 7px; height: 7px; border-radius: 50%; }
 .ponto.aberto { background: var(--negativo); }
 .ponto.pago { background: var(--positivo); }

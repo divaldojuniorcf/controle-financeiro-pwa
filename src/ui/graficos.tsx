@@ -45,7 +45,7 @@ export function GraficoEntradasSaidas({ d }: { d: Dashboard }) {
         <CartesianGrid vertical={false} stroke={GRADE} />
         <XAxis dataKey="mes" tick={EIXO} tickLine={false} axisLine={{ stroke: GRADE }} interval={0} />
         <YAxis tick={EIXO} tickFormatter={milhar} width={52} axisLine={false} tickLine={false} />
-        <Tooltip formatter={dicaMoeda} cursor={{ fill: "rgba(21,96,130,.08)" }} />
+        <Tooltip formatter={dicaMoeda} cursor={{ fill: "rgba(91,79,224,.08)" }} />
         <Legend verticalAlign="bottom" wrapperStyle={LEGENDA} />
         <Bar dataKey="Entradas" fill={ENTRADAS} radius={[3, 3, 0, 0]} />
         <Bar dataKey="Saídas" fill={SAIDAS} radius={[3, 3, 0, 0]} />
@@ -156,7 +156,7 @@ export function GraficoSituacao({ d }: { d: Dashboard }) {
         <CartesianGrid vertical={false} stroke={GRADE} />
         <XAxis dataKey="nome" tick={EIXO} tickLine={false} axisLine={{ stroke: GRADE }} />
         <YAxis tick={EIXO} tickFormatter={milhar} width={56} axisLine={false} tickLine={false} />
-        <Tooltip formatter={dicaMoeda} cursor={{ fill: "rgba(21,96,130,.08)" }} />
+        <Tooltip formatter={dicaMoeda} cursor={{ fill: "rgba(91,79,224,.08)" }} />
         <Legend verticalAlign="bottom" wrapperStyle={LEGENDA} />
         <Bar dataKey="Baixado" stackId="s" fill={TEMA[2]} stroke="#fff" strokeWidth={1} />
         <Bar dataKey="Em aberto" stackId="s" fill={TEMA[1]} stroke="#fff" strokeWidth={1} radius={[3, 3, 0, 0]} />
@@ -174,7 +174,7 @@ export function GraficoComprometimento({ d }: { d: Dashboard }) {
         <CartesianGrid horizontal={false} stroke={GRADE} />
         <XAxis type="number" tick={EIXO} tickFormatter={pct0} axisLine={false} tickLine={false} />
         <YAxis type="category" dataKey="nome" tick={EIXO} width={118} tickLine={false} axisLine={{ stroke: GRADE }} interval={0} />
-        <Tooltip formatter={(v: number) => percentual(v)} cursor={{ fill: "rgba(21,96,130,.08)" }} />
+        <Tooltip formatter={(v: number) => percentual(v)} cursor={{ fill: "rgba(91,79,224,.08)" }} />
         <Bar dataKey="pct" name="% da renda" fill={TEMA[0]} radius={[0, 3, 3, 0]} isAnimationActive={false}>
           <LabelList dataKey="pct" position="right" formatter={pct0} style={{ fontSize: 11, fill: "#1a1a1a" }} />
         </Bar>

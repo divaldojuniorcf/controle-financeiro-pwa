@@ -329,7 +329,7 @@ export function Parametros() {
   });
 
   return (
-    <Tela titulo="Parâmetros e listas" ajuda="Campos em azul são editáveis. As listas abaixo alimentam os menus de categoria dos Lançamentos e o Dashboard.">
+    <Tela titulo="Parâmetros e listas" ajuda="Campos e valores em roxo são editáveis. As listas abaixo alimentam os menus de categoria dos Lançamentos e o Dashboard.">
       <Faixa cor="tabela">Parâmetros gerais</Faixa>
       <label className="campo">
         <span>Data de hoje</span>

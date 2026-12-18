@@ -42,7 +42,7 @@ export function Dashboard() {
     <Tela
       titulo="Dashboard Financeiro"
       grande
-      ajuda="Resumo automático de Lançamentos, Investimentos, Contas a Pagar e Contas a Receber. Data de análise (campo amarelo): deixe em branco para usar a data de hoje."
+      ajuda="Resumo automático de Lançamentos, Investimentos, Contas a Pagar e Contas a Receber. Data de análise (campo lilás): deixe em branco para usar a data de hoje."
     >
       <CampoFiltroData rotulo="Data de análise (vazio = Hoje)" valor={ui.dataAnalise} onChange={(v) => alterarUi((u) => ({ ...u, dataAnalise: v }))} />
       <div className="cards">
