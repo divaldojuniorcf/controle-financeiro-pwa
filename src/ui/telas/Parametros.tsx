@@ -3,6 +3,7 @@ import { useApp } from "../../app/estado";
 import { aplicarCsv, exportarCsv, exportarJson, lerJson, resumoDaImportacao } from "../../app/transferencia";
 import { formatarData, hojeDoAparelho } from "../../core/datas";
 import { limitePossoComprar } from "../../core/possoComprar";
+import { TIPOS_INVESTIMENTO_PADRAO } from "../../core/investimentos";
 import type { Parametros as P } from "../../core/tipos";
 import { escolherArquivo } from "../../storage/arquivos";
 import { PIN_VALIDO, PinIncorreto } from "../../storage/cripto";
@@ -360,6 +361,7 @@ export function Parametros() {
 
       <ListaCategorias titulo="Categorias de saída" itens={p.categoriasSaida} onChange={(l) => mudar({ categoriasSaida: l })} />
       <ListaCategorias titulo="Categorias de entrada" itens={p.categoriasEntrada} onChange={(l) => mudar({ categoriasEntrada: l })} />
+      <ListaCategorias titulo="Tipos de investimento" itens={p.tiposInvestimento?.length ? p.tiposInvestimento : TIPOS_INVESTIMENTO_PADRAO} onChange={(l) => mudar({ tiposInvestimento: l })} />
       <p className="ajuda">Obs.: 'Investimentos' = aportes (saída). 'Rendimentos de investimentos' = rendimentos no resgate (entrada). Mantenha esses nomes.</p>
 
       <Faixa cor="tabela">Backup e dados</Faixa>

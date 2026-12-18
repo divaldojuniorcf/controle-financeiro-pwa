@@ -87,3 +87,23 @@ describe("Backup com orçamentos", () => {
     expect(semOrc.estado.orcamentos).toEqual([]);
   });
 });
+
+describe("Investimentos com tipo e % do CDI no backup e no CSV", () => {
+  const inv = { dataAporte: "2026-12-14", ativo: "Revisões do carro", tipo: "CDB (Renda fixa)", valorInvestido: 1000, rentabilidadeAA: null, pctCDI: 1.1, dataResgate: null };
+  it("backup JSON mantém tipo, % do CDI e a lista de tipos", () => {
+    const estado = { lancamentos: [], investimentos: [{ id: "a", ...inv }], baixas: [], parametros: { ...PARAMETROS_PADRAO, tiposInvestimento: ["CDB (Renda fixa)", "Ações"] } };
+    const volta = importarDados(JSON.parse(JSON.stringify(gerarBackup(estado, null))), () => "x");
+    expect(volta.estado.investimentos[0]).toMatchObject({ tipo: "CDB (Renda fixa)", pctCDI: 1.1, ativo: "Revisões do carro" });
+    expect(volta.estado.parametros.tiposInvestimento).toEqual(["CDB (Renda fixa)", "Ações"]);
+  });
+  it("CSV de Investimentos ida e volta; CSV antigo (sem as colunas novas) ainda importa", async () => {
+    const { investimentosParaCsv, importarCsv } = await import("../csv");
+    const r = importarCsv(investimentosParaCsv([{ id: "a", ...inv }]));
+    expect(r.tabela).toBe("investimentos");
+    expect((r.dados as unknown[])[0]).toMatchObject({ tipo: "CDB (Renda fixa)", pctCDI: 1.1 });
+    const antigo = "Data do aporte;Ativo;Valor investido;Rentabilidade a.a.;Data de resgate\n10/01/2026;Tesouro;100;0,12;\n";
+    const r2 = importarCsv(antigo);
+    expect(r2.tabela).toBe("investimentos");
+    expect((r2.dados as unknown[])[0]).toMatchObject({ ativo: "Tesouro", rentabilidadeAA: 0.12 });
+  });
+});

@@ -6,7 +6,7 @@ const BOM = "﻿";
 
 export const CABECALHOS = {
   lancamentos: ["Data de entrada", "Vencimento", "Descrição", "Tipo", "Categoria", "Valor", "Recorrente", "Código de pagamento"],
-  investimentos: ["Data do aporte", "Ativo", "Valor investido", "Rentabilidade a.a.", "Data de resgate"],
+  investimentos: ["Data do aporte", "Ativo", "Valor investido", "Rentabilidade a.a.", "Data de resgate", "Tipo", "Porcentagem do CDI"],
   baixas: ["Chave", "Tipo", "Descrição", "Vencimento", "Valor", "Data da baixa", "Observação"],
   parametros: ["Parâmetro", "Valor"],
 } as const;
@@ -38,7 +38,7 @@ export function lancamentosParaCsv(ls: Lancamento[]): string {
 export function investimentosParaCsv(is: Investimento[]): string {
   return montarCsv([
     [...CABECALHOS.investimentos],
-    ...is.map((i) => [dataCsv(i.dataAporte), i.ativo, numCsv(i.valorInvestido), numCsv(i.rentabilidadeAA), dataCsv(i.dataResgate)]),
+    ...is.map((i) => [dataCsv(i.dataAporte), i.ativo, numCsv(i.valorInvestido), numCsv(i.rentabilidadeAA), dataCsv(i.dataResgate), i.tipo ?? "", numCsv(i.pctCDI ?? null)]),
   ]);
 }
 
@@ -134,6 +134,8 @@ export function identificarTabela(linhas: string[][]): TabelaCsv {
   }
   // CSV de Lançamentos exportado antes do campo "Código de pagamento".
   if (cab === CABECALHOS.lancamentos.slice(0, 7).join("|")) return "lancamentos";
+  // CSV de Investimentos exportado antes de "Tipo" e "Porcentagem do CDI".
+  if (cab === CABECALHOS.investimentos.slice(0, 5).join("|")) return "investimentos";
   throw new Error("Cabeçalho do CSV não reconhecido. Use um arquivo exportado pelo app.");
 }
 
@@ -170,6 +172,8 @@ export function importarCsv(texto: string): ResultadoCsv {
           return {
             dataAporte: lerData(c(l, 0), o), ativo: c(l, 1), valorInvestido: lerNumero(c(l, 2), o),
             rentabilidadeAA: lerNumero(c(l, 3), o), dataResgate: lerData(c(l, 4), o),
+            ...(c(l, 5).trim() ? { tipo: c(l, 5).trim() } : {}),
+            ...(lerNumero(c(l, 6), o) ? { pctCDI: lerNumero(c(l, 6), o) } : {}),
           };
         }),
       };

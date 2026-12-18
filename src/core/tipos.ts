@@ -29,6 +29,10 @@ export interface Investimento {
   valorInvestido: number | null;
   rentabilidadeAA: number | null; // 0,135 = 13,5% a.a.
   dataResgate: DataISO | null;
+  /** Rende em % do CDI (1,1 = 110% do CDI), no lugar da % ao ano. Vazio = usa rentabilidadeAA. */
+  pctCDI?: number | null;
+  /** Tipo do investimento (ex.: "CDB (Renda fixa)"); o campo `ativo` é o nome (para que é). */
+  tipo?: string;
 }
 
 /** Linha da aba Baixas. */
@@ -58,6 +62,8 @@ export interface Parametros {
   cartaoVencimento?: number | null;
   /** Dia de fechamento da fatura; vazio = 7 dias antes do vencimento. */
   cartaoFechamento?: number | null;
+  /** Tipos de investimento (lista editável em Parâmetros); vazio = lista padrão. */
+  tiposInvestimento?: string[];
 }
 
 import type { Orcamento } from "./orcamento";

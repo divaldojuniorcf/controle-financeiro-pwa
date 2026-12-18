@@ -1,5 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { contasDoEstado, type Contas } from "../core/calculo";
+import { contasDoEstado, hojeDoEstado, type Contas } from "../core/calculo";
+import { ultimoCDI, usarSerieCDI } from "../core/cdi";
+import { serialParaIso } from "../core/datas";
+import { carregarSerieCDI } from "./cdi";
 import { hojeDoAparelho } from "../core/datas";
 import type { Estado } from "../core/tipos";
 import { deveOferecerBiometria, naoPerguntarDepois, type RespostaOferta } from "../core/biometria";
@@ -36,6 +39,8 @@ interface ContextoApp {
   novoCodigoRecuperacao: (pin: string) => Promise<string>;
   /** Lança PinIncorreto se o PIN estiver errado (usado antes de ações que não têm volta). */
   conferirPin: (pin: string) => Promise<void>;
+  /** Último CDI diário conhecido (Banco Central), para os investimentos em % do CDI; null se ainda não carregou. */
+  cdi: { data: string; taxaDiaria: number } | null;
   temBiometria: boolean;
   ativarBiometria: () => Promise<void>;
   desativarBiometria: () => void;
@@ -311,7 +316,27 @@ export function ProvedorApp({ vazio, children }: { vazio: (iniciar: ContextoApp[
   }
 
   const estado = s.tipo === "pronto" ? s.estado : null;
-  const contas = useMemo(() => (estado ? contasDoEstado(estado) : null), [estado, dia]);
+  // Série do CDI (só se houver investimento em % do CDI): carrega a cópia do aparelho e atualiza pela internet.
+  const [cdiVersao, setCdiVersao] = useState(0);
+  const [cdi, setCdi] = useState<ContextoApp["cdi"]>(null);
+  const hojeIso = estado ? serialParaIso(hojeDoEstado(estado)) : null;
+  // Desde o aporte mais antigo em % do CDI; sem nenhum, só os últimos dias (para mostrar o CDI de hoje no formulário).
+  const inicioCDI = estado && hojeIso
+    ? estado.investimentos.filter((i) => i.pctCDI && i.dataAporte).map((i) => i.dataAporte!).sort()[0] ?? serialParaIso(hojeDoEstado(estado) - 15)
+    : null;
+  useEffect(() => {
+    if (!inicioCDI || !hojeIso) return;
+    let ativo = true;
+    void carregarSerieCDI(inicioCDI, hojeIso).then((serie) => {
+      if (!ativo || !serie) return;
+      usarSerieCDI(serie);
+      setCdi(ultimoCDI(serie));
+      setCdiVersao((v) => v + 1);
+    });
+    return () => { ativo = false; };
+  }, [inicioCDI, hojeIso]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const contas = useMemo(() => (estado ? contasDoEstado(estado) : null), [estado, dia, cdiVersao]);
 
   if (s.tipo === "carregando") return <div className="centro">Carregando…</div>;
   if (s.tipo === "erro") return <div className="centro erro">Não foi possível abrir os dados: {s.msg}</div>;
@@ -345,7 +370,7 @@ export function ProvedorApp({ vazio, children }: { vazio: (iniciar: ContextoApp[
     <Ctx.Provider
       value={{
         estado: s.estado, ui: s.ui, contas: contas!, alterarEstado, alterarUi, substituirTudo, bloquear,
-        trocarPin, novoCodigoRecuperacao, conferirPin, temBiometria: !!s.cofre.chaves.biometria, ativarBiometria, desativarBiometria,
+        trocarPin, novoCodigoRecuperacao, conferirPin, cdi, temBiometria: !!s.cofre.chaves.biometria, ativarBiometria, desativarBiometria,
       }}
     >
       {children}

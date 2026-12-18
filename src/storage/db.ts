@@ -166,3 +166,15 @@ export async function pedirArmazenamentoPersistente(): Promise<void> {
     /* sem suporte */
   }
 }
+
+/** Cópia da série do CDI diário (dado público do Banco Central, sem dados pessoais): funciona sem internet. */
+const CHAVE_CDI = "serieCDI";
+export interface SerieCDILocal { dias: [string, number][]; buscadoEm: string }
+
+export async function lerSerieCDILocal(): Promise<SerieCDILocal | null> {
+  return ((await (await db()).get(LOJA, CHAVE_CDI)) as SerieCDILocal | undefined) ?? null;
+}
+
+export async function salvarSerieCDILocal(s: SerieCDILocal): Promise<void> {
+  await (await db()).put(LOJA, s, CHAVE_CDI);
+}

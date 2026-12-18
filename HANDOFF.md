@@ -70,6 +70,8 @@ scripts/         recortar-logo.mjs, gerar-icones.mjs, gerar-chaves-vapid.mjs, lo
   próximas?" (leva valor, nome, categoria, tipo, Pix e a mudança de dia; não mexe nas pagas); Duplicar; pesquisa por nome;
   código Pix/boleto com "Pagar" (copia) e **Ler pela câmera** (boleto ITF 44 e QR Pix; confere os dígitos, converte em
   linha digitável, preenche valor e vencimento; fator de vencimento com a base nova de 22/02/2025).
+- **Investimentos em % do CDI** (`src/core/cdi.ts`, `src/app/cdi.ts`): "Como rende" = % ao ano ou % do CDI (`pctCDI`, 1,1 = 110%). Como bancos/corretoras: cada dia útil rende o CDI DAQUELE dia (série 12 do Banco Central, buscada direto pelo app em `api.bcb.gov.br`, que permite CORS; dado público, sem dados da usuária; cópia no IndexedDB `dados/serieCDI`, atualizada 1x por dia). Depois do último dia publicado e nas projeções, usa o último CDI em dias úteis (seg. a sex., sem feriados). Sem série ainda, rende 0. Taxa equivalente ao ano (base 252) e ao mês aparecem na tela. Os em % ao ano não mudaram.
+- **Tipo e nome do investimento:** `tipo` (lista editável em Parâmetros, `tiposInvestimento`, padrão em `TIPOS_INVESTIMENTO_PADRAO`) e o campo `ativo` virou "Nome (para que é)". Totais "Por nome" e "Por tipo" (só aportes até hoje). Tipo e % do CDI vão no backup e no CSV (CSV antigo de 5 colunas ainda importa).
 - **Investimentos:** aporte pode repetir (Mensal ou Semanal, N vezes, "(k/N)" no nome; a data de resgate é a mesma para todos); ao editar um, pergunta "alterar os próximos?" (não mexe nos já pagos). Regras em `recorrencia.ts` (`gerarAportes`, `alterarProximosAportes`).
 - **Pesquisa por nome** (`CampoPesquisa` + `pesquisarPorNome` em `contas.ts`): Lançamentos (descrição), Orçamento (categoria) e Investimentos (ativo); Contas a Pagar/Receber têm a própria.
 - **Campos de valor (R$):** como app de banco (dígitos entram pelos centavos, teclado numérico).
@@ -88,7 +90,7 @@ scripts/         recortar-logo.mjs, gerar-icones.mjs, gerar-chaves-vapid.mjs, lo
   sugerido na Tela de Início "Vérano Finance"; animação de abertura (só ao abrir do zero; um toque pula); marca pequena
   no topo das telas. Visual: base preto/grafite/cinza, roxo de destaque (`--destaque`) e campos editáveis em roxo,
   filtros em lilás; gráficos coloridos.
-- Atualização automática do app (recarrega quando chega versão nova). Testes: 130 automáticos (`npm test`).
+- Atualização automática do app (recarrega quando chega versão nova). Testes: 139 automáticos (`npm test`).
 
 ## Decisões importantes
 

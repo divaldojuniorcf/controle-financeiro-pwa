@@ -157,6 +157,8 @@ export function alterarProximosAportes(
       ativo: `${base} (${m.k}/${m.n})`,
       valorInvestido: editado.valorInvestido,
       rentabilidadeAA: editado.rentabilidadeAA,
+      pctCDI: editado.pctCDI ?? null,
+      tipo: editado.tipo,
       dataResgate: editado.dataResgate,
       dataAporte: i.dataAporte && dias ? serialParaIso(isoParaSerial(i.dataAporte) + dias) : i.dataAporte,
     };

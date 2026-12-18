@@ -85,6 +85,8 @@ export function importarDados(json: unknown, novoId: () => string): { estado: Es
       valorInvestido: numero(v.valorInvestido, `${c}, Valor investido`),
       rentabilidadeAA: numero(v.rentabilidadeAA, `${c}, Rentabilidade a.a.`),
       dataResgate: data(v.dataResgate, `${c}, Data de resgate`),
+      ...(typeof v.tipo === "string" && v.tipo.trim() ? { tipo: v.tipo.trim() } : {}),
+      ...(numero(v.pctCDI, `${c}, % do CDI`) ? { pctCDI: numero(v.pctCDI, `${c}, % do CDI`) } : {}),
     };
   });
 
@@ -113,6 +115,7 @@ export function importarDados(json: unknown, novoId: () => string): { estado: Es
     cartaoVencimento: dia(p.cartaoVencimento),
     cartaoFechamento: dia(p.cartaoFechamento),
     limitePossoComprar: numero(p.limitePossoComprar, "Limite do Posso comprar"),
+    ...(Array.isArray(p.tiposInvestimento) ? { tiposInvestimento: p.tiposInvestimento.map(texto).filter((x) => x !== "") } : {}),
   };
 
   const mes = (v: unknown) => (typeof v === "string" && /^\d{4}-\d{2}$/.test(v) ? v : null);
