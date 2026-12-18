@@ -60,11 +60,15 @@ export interface Parametros {
   cartaoFechamento?: number | null;
 }
 
+import type { Orcamento } from "./orcamento";
+
 export interface Estado {
   lancamentos: Lancamento[];
   investimentos: Investimento[];
   baixas: Baixa[];
   parametros: Parametros;
+  /** Orçamentos por categoria de saída (aba Orçamento). Vazio ou ausente = sem orçamento. */
+  orcamentos?: Orcamento[];
 }
 
 /** Item de Contas a Pagar ou Contas a Receber (colunas AA:AG da planilha). */

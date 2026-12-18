@@ -1,3 +1,4 @@
+import type { Orcamento } from "./orcamento";
 import type { Baixa, Estado, Investimento, Lancamento, Parametros, TipoBaixa } from "./tipos";
 
 /** Formato do dados.json exportado da planilha (e também do backup do app). */
@@ -8,6 +9,8 @@ export interface ArquivoDados {
   lancamentos: Omit<Lancamento, "id">[];
   investimentos: Omit<Investimento, "id">[];
   baixas: Baixa[];
+  /** Só no backup do app (a planilha não tem orçamento). */
+  orcamentos?: Omit<Orcamento, "id">[];
   dashboard?: { dataAnalise?: string | null };
 }
 
@@ -112,8 +115,13 @@ export function importarDados(json: unknown, novoId: () => string): { estado: Es
     limitePossoComprar: numero(p.limitePossoComprar, "Limite do Posso comprar"),
   };
 
+  const mes = (v: unknown) => (typeof v === "string" && /^\d{4}-\d{2}$/.test(v) ? v : null);
+  const orcamentos: Orcamento[] = (Array.isArray(a.orcamentos) ? a.orcamentos : [])
+    .map((o, i) => ({ id: `orc-${i + 1}`, categoria: texto(o.categoria), valor: numero(o.valor, "Orçamento") ?? 0, de: mes(o.de) ?? "", ate: mes(o.ate) }))
+    .filter((o) => o.categoria && o.valor > 0 && o.de);
+
   return {
-    estado: { lancamentos, investimentos, baixas, parametros },
+    estado: { lancamentos, investimentos, baixas, parametros, orcamentos },
     dataAnalise: data(a.dashboard?.dataAnalise, "Data de análise"),
   };
 }

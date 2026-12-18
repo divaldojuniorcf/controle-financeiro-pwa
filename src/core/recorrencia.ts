@@ -3,7 +3,7 @@
 // a pedido da usuária).
 import { edate, isoParaSerial, serialParaIso } from "./datas";
 import { analisarCodigo } from "./pagamento";
-import type { Lancamento } from "./tipos";
+import type { Investimento, Lancamento } from "./tipos";
 
 export const MAX_PARCELAS = 120;
 
@@ -107,4 +107,59 @@ export function alterarProximas(
     return novo;
   });
   return { lancamentos: lista, alteradas: alvo.size };
+}
+
+// ---------- aportes recorrentes (Investimentos) ----------
+// Combinado com a usuária: o aporte pode se repetir (Mensal ou Semanal) N vezes; o nome ganha "(1/N)";
+// a data de resgate (se houver) é a MESMA para todos os aportes; ao editar um, pergunta "alterar os próximos?"
+// (os já pagos não mudam).
+
+/** Cria os `total` aportes: a data do aporte avança 1 mês ou 7 dias; o resgate é o mesmo para todos. */
+export function gerarAportes(
+  base: Omit<Investimento, "id">, total: number, novoId: () => string, frequencia: Frequencia = "Mensal",
+): Investimento[] {
+  const n = Math.trunc(total);
+  if (!Number.isFinite(n) || n < 1 || n > MAX_PARCELAS) throw new Error(`O número de vezes deve ser de 1 a ${MAX_PARCELAS}.`);
+  if (!base.dataAporte) throw new Error("Informe a data do aporte.");
+  const inicio = isoParaSerial(base.dataAporte);
+  const nome = semMarcaDeParcela(base.ativo.trim());
+  return Array.from({ length: n }, (_, k) => ({
+    ...base,
+    id: novoId(),
+    ativo: n > 1 ? `${nome} (${k + 1}/${n})` : nome,
+    dataAporte: serialParaIso(frequencia === "Semanal" ? inicio + 7 * k : edate(inicio, k)),
+  }));
+}
+
+/** Aportes seguintes ao `original` (mesmo nome, mesmo total, número maior), fora os já pagos. */
+export function proximosAportes(investimentos: Investimento[], original: Investimento, pagos: Set<string>): Investimento[] {
+  const m = marcaDeParcela(original.ativo);
+  if (!m) return [];
+  return investimentos.filter((i) => {
+    const x = marcaDeParcela(i.ativo);
+    return i.id !== original.id && !pagos.has(i.id) && !!x && x.base === m.base && x.n === m.n && x.k > m.k;
+  });
+}
+
+/** Leva para os aportes seguintes o que mudou: nome, valor, rentabilidade, resgate e (se mudou) o dia do aporte. */
+export function alterarProximosAportes(
+  investimentos: Investimento[], original: Investimento, editado: Investimento, pagos: Set<string>,
+): { investimentos: Investimento[]; alterados: number } {
+  const alvo = new Set(proximosAportes(investimentos, original, pagos).map((i) => i.id));
+  const base = semMarcaDeParcela(editado.ativo.trim());
+  const dias = original.dataAporte && editado.dataAporte ? isoParaSerial(editado.dataAporte) - isoParaSerial(original.dataAporte) : 0;
+  const lista = investimentos.map((i) => {
+    if (i.id === original.id) return editado;
+    if (!alvo.has(i.id)) return i;
+    const m = marcaDeParcela(i.ativo)!;
+    return {
+      ...i,
+      ativo: `${base} (${m.k}/${m.n})`,
+      valorInvestido: editado.valorInvestido,
+      rentabilidadeAA: editado.rentabilidadeAA,
+      dataResgate: editado.dataResgate,
+      dataAporte: i.dataAporte && dias ? serialParaIso(isoParaSerial(i.dataAporte) + dias) : i.dataAporte,
+    };
+  });
+  return { investimentos: lista, alterados: alvo.size };
 }

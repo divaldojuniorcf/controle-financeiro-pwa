@@ -7,7 +7,7 @@ import {
   baixasParaCsv, importarCsv, investimentosParaCsv, lancamentosParaCsv, lerCsv, lerNumero, parametrosParaCsv,
 } from "../csv";
 import { calcularDashboard } from "../dashboard";
-import { importarDados } from "../importacao";
+import { importarDados, PARAMETROS_PADRAO } from "../importacao";
 
 let n = 0;
 const id = () => `c${++n}`;
@@ -70,5 +70,20 @@ describe.skipIf(!existsSync(ARQUIVO))("Ida e volta com os dados da planilha", ()
     const a = calcularDashboard(contasDoEstado(estado), 46346);
     const b = calcularDashboard(contasDoEstado(volta.estado), 46346);
     expect(b).toEqual(a);
+  });
+});
+
+describe("Backup com orçamentos", () => {
+  it("exportar e importar mantém os orçamentos; arquivo sem orçamento importa vazio", () => {
+    const estado = {
+      lancamentos: [], investimentos: [], baixas: [],
+      parametros: { ...PARAMETROS_PADRAO },
+      orcamentos: [{ id: "a", categoria: "Lazer", valor: 300, de: "2027-01", ate: null }, { id: "b", categoria: "Moradia", valor: 2000, de: "2027-01", ate: "2027-06" }],
+    };
+    let k = 0;
+    const volta = importarDados(JSON.parse(JSON.stringify(gerarBackup(estado, null))), () => `id${++k}`);
+    expect(volta.estado.orcamentos!.map(({ id: _i, ...o }) => o)).toEqual(estado.orcamentos.map(({ id: _i, ...o }) => o));
+    const semOrc = importarDados(JSON.parse(JSON.stringify(gerarBackup({ ...estado, orcamentos: undefined }, null))), () => "x");
+    expect(semOrc.estado.orcamentos).toEqual([]);
   });
 });

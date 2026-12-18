@@ -9,7 +9,7 @@ import { alterarProximas, ehRepeticao, FREQUENCIAS, gerarParcelas, MAX_PARCELAS,
 import type { Lancamento } from "../../core/tipos";
 import type { Leitura } from "../../core/leitura";
 import { LeitorCodigo } from "../LeitorCodigo";
-import { CampoData, CampoLista, CampoNumero, CampoValor, CampoTexto, Folha, Tela } from "../componentes";
+import { CampoData, CampoLista, CampoNumero, CampoPesquisa, CampoValor, CampoTexto, Folha, Tela } from "../componentes";
 
 /** `vezes`: quantas parcelas criar (só ao lançar ou duplicar). */
 type Rascunho = Omit<Lancamento, "id"> & { id: string | null; vezes: number | null };
@@ -160,13 +160,7 @@ export function Lancamentos() {
       <div className="botoes">
         <button className="botao primario" onClick={() => abrir(NOVO())}>+ Novo lançamento</button>
       </div>
-      <label className="campo">
-        <span>Pesquisar pelo nome</span>
-        <div style={{ display: "flex", gap: 8 }}>
-          <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Ex.: aluguel, curso" autoComplete="off" enterKeyHint="search" />
-          {pesquisando && <button type="button" className="botao" onClick={() => setBusca("")}>Limpar</button>}
-        </div>
-      </label>
+      <CampoPesquisa valor={busca} onChange={setBusca} exemplo="Ex.: aluguel, curso" />
       <p className="sec">{pesquisando ? `${lista.length} de ${estado.lancamentos.length} lançamentos com "${busca.trim()}" no nome. Toque em um para editar ou excluir.` : `${estado.lancamentos.length} lançamentos, na ordem da planilha.`}</p>
       <div className="lista">
         <div className="cab" style={{ gridTemplateColumns: "84px 1fr auto" }}>

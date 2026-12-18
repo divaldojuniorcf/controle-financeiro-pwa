@@ -379,3 +379,42 @@ describe("Pesquisa por nome em Lançamentos (pedido da usuária)", () => {
     expect(pesquisarLancamentos(ls, "luz")).toEqual([]);
   });
 });
+
+describe("Aportes recorrentes em Investimentos (pedido da usuária)", () => {
+  const base = { dataAporte: "2027-01-10", ativo: "Tesouro", valorInvestido: 200, rentabilidadeAA: 0.12, dataResgate: "2027-12-31" };
+
+  it("mensal e semanal, com (k/N) no nome e o mesmo resgate para todos", async () => {
+    const { gerarAportes } = await import("../recorrencia");
+    let k = 0;
+    const m = gerarAportes(base, 3, () => `a${++k}`);
+    expect(m.map((i) => [i.ativo, i.dataAporte, i.dataResgate])).toEqual([
+      ["Tesouro (1/3)", "2027-01-10", "2027-12-31"], ["Tesouro (2/3)", "2027-02-10", "2027-12-31"], ["Tesouro (3/3)", "2027-03-10", "2027-12-31"],
+    ]);
+    expect(gerarAportes(base, 2, () => "x", "Semanal").map((i) => i.dataAporte)).toEqual(["2027-01-10", "2027-01-17"]);
+    expect(gerarAportes(base, 1, () => "x")[0]!.ativo).toBe("Tesouro");
+  });
+
+  it("alterar os próximos: leva valor, rentabilidade, resgate e o dia; não mexe nos anteriores nem nos pagos", async () => {
+    const { gerarAportes, alterarProximosAportes } = await import("../recorrencia");
+    let k = 0;
+    const lista = gerarAportes(base, 4, () => `a${++k}`);
+    const original = lista[1]!;
+    const editado = { ...original, valorInvestido: 300, rentabilidadeAA: 0.13, dataAporte: "2027-02-15", dataResgate: "2028-06-30" };
+    const r = alterarProximosAportes(lista, original, editado, new Set(["a4"]));
+    expect(r.alterados).toBe(1);
+    expect(r.investimentos.map((i) => [i.valorInvestido, i.dataAporte, i.dataResgate])).toEqual([
+      [200, "2027-01-10", "2027-12-31"], [300, "2027-02-15", "2028-06-30"], [300, "2027-03-15", "2028-06-30"], [200, "2027-04-10", "2027-12-31"],
+    ]);
+  });
+});
+
+describe("Pesquisa por nome em Orçamento e Investimentos (pedido da usuária)", () => {
+  it("acha pela categoria do orçamento e pelo ativo do investimento", async () => {
+    const { pesquisarPorNome } = await import("../contas");
+    const orcs = [{ categoria: "Alimentação" }, { categoria: "Lazer" }, { categoria: "Educação" }];
+    expect(pesquisarPorNome(orcs, "acao", (o) => o.categoria).map((o) => o.categoria)).toEqual(["Alimentação", "Educação"]);
+    const invs = [{ ativo: "Tesouro Selic (1/3)" }, { ativo: "CDB Banco" }];
+    expect(pesquisarPorNome(invs, "TESOURO", (i) => i.ativo)).toHaveLength(1);
+    expect(pesquisarPorNome(invs, "", (i) => i.ativo)).toHaveLength(2);
+  });
+});

@@ -197,8 +197,11 @@ export function pesquisarItens(itens: ItemConta[], termo: string): ItemConta[] {
   return ordenarItens(itens.filter((i) => semAcento(i.descricao).includes(t)));
 }
 
-/** Lançamentos cujo nome contém o termo (sem diferenciar maiúsculas e acentos), na ordem da lista. Vazio = todos. */
-export function pesquisarLancamentos(lancamentos: Lancamento[], termo: string): Lancamento[] {
+/** Itens cujo nome contém o termo (sem diferenciar maiúsculas e acentos), na ordem da lista. Vazio = todos. */
+export function pesquisarPorNome<T>(itens: T[], termo: string, nome: (x: T) => string): T[] {
   const t = semAcento(termo.trim());
-  return t === "" ? lancamentos : lancamentos.filter((l) => semAcento(l.descricao).includes(t));
+  return t === "" ? itens : itens.filter((x) => semAcento(nome(x)).includes(t));
 }
+
+/** Lançamentos pela descrição. */
+export const pesquisarLancamentos = (lancamentos: Lancamento[], termo: string) => pesquisarPorNome(lancamentos, termo, (l) => l.descricao);

@@ -41,13 +41,13 @@ seções 1 a 11) e foi ganhando funções além dela. Nome do app: **Vérano Fin
 src/core/        regras puras + testes (__tests__): datas, numeros, itens (chave da baixa), contas (filtros, pesquisa),
                  baixas, recorrencia (parcelas mensal/semanal, alterar as próximas), investimentos, dashboard, lembretes,
                  pagamento (Pix/boleto), leitura (código pela câmera), fala (frase → gasto), moeda (campo de valor),
-                 possoComprar, biometria (oferta do Face ID), limpeza, csv, backup, importacao, tipos
+                 possoComprar, orcamento, biometria (oferta do Face ID), limpeza, csv, backup, importacao, tipos
 src/storage/     db (IndexedDB), cripto (chave dos dados + embrulhos), biometria (passkey/PRF), arquivos
 src/app/         estado (abertura, PIN, convite, novidades), App (abas), convite, notificacoes, transcricao (gravação),
                  novidades.json (texto da tela de novidades), liberacao, plataforma, transferencia
 src/ui/          componentes (inclui Marca e CampoValor), graficos (7), estilo.css, Abertura (animação), LeitorCodigo,
                  telas/ (Dashboard, Contas, PagasRecebidas, Lancamentos, Investimentos, Parametros, Instantaneas,
-                 PossoComprar, Pin, Convite, Novidades, BoasVindas)
+                 PossoComprar, Orcamento, Pin, Convite, Novidades, BoasVindas)
 public/sw-push.js   push → notificação (lembretes 15h/8h e aviso de atualização)
 public/marca/       recortes da logo original (gerados por scripts/recortar-logo.mjs)
 servidor/src/    index (rotas), convites, agenda, avisos, vapid, admin (página /admin), transcricao (áudio → texto)
@@ -70,6 +70,8 @@ scripts/         recortar-logo.mjs, gerar-icones.mjs, gerar-chaves-vapid.mjs, lo
   próximas?" (leva valor, nome, categoria, tipo, Pix e a mudança de dia; não mexe nas pagas); Duplicar; pesquisa por nome;
   código Pix/boleto com "Pagar" (copia) e **Ler pela câmera** (boleto ITF 44 e QR Pix; confere os dígitos, converte em
   linha digitável, preenche valor e vencimento; fator de vencimento com a base nova de 22/02/2025).
+- **Investimentos:** aporte pode repetir (Mensal ou Semanal, N vezes, "(k/N)" no nome; a data de resgate é a mesma para todos); ao editar um, pergunta "alterar os próximos?" (não mexe nos já pagos). Regras em `recorrencia.ts` (`gerarAportes`, `alterarProximosAportes`).
+- **Pesquisa por nome** (`CampoPesquisa` + `pesquisarPorNome` em `contas.ts`): Lançamentos (descrição), Orçamento (categoria) e Investimentos (ativo); Contas a Pagar/Receber têm a própria.
 - **Campos de valor (R$):** como app de banco (dígitos entram pelos centavos, teclado numérico).
 - **Contas a Pagar/Receber:** Visualizar = Data/mês atual, Mês escolhido (◀ ▶), Período (De/Até; vazio = dia 1 até
   hoje) ou Todas; calendário com bolinhas; pesquisa por nome.
@@ -77,6 +79,7 @@ scripts/         recortar-logo.mjs, gerar-icones.mjs, gerar-chaves-vapid.mjs, lo
 - **Contas instantâneas:** segurar o botão redondo (embaixo, à direita) para gravar; o áudio vai para o servidor e volta
   texto; à vista entra pago, cartão entra na fatura.
 - **Posso comprar?:** limite próprio (padrão 95%, separado do Dashboard, 90%); sugere a entrada a mais no Pix e no cartão.
+- **Orçamento** (aba própria; `src/core/orcamento.ts`): valor por mês para categorias de saída, de um mês até outro ou sem fim; se dois valem no mesmo mês, vale o último cadastrado; gasto = tudo que vence no mês (pago ou em aberto); aviso a partir de 80%, estourado acima de 100%. O Dashboard mostra "ORÇAMENTO DO MÊS" depois do diagnóstico (sem orçamento, nada aparece; não muda o diagnóstico). Fica no backup JSON (`orcamentos`); não está no CSV.
 - **Categorias** sem limite de quantidade. **Limpar dados** em Parâmetros (apaga lançamentos, baixas e investimentos; pede PIN).
 - **Novidades:** a tela só aparece depois que a dona libera em `/admin`; a notificação de atualização é opcional.
 - **Marca Vérano Finance:** logo ORIGINAL da usuária (`scripts/logo-original/`), recortada por `node scripts/recortar-logo.mjs`
@@ -84,7 +87,7 @@ scripts/         recortar-logo.mjs, gerar-icones.mjs, gerar-chaves-vapid.mjs, lo
   sugerido na Tela de Início "Vérano Finance"; animação de abertura (só ao abrir do zero; um toque pula); marca pequena
   no topo das telas. Visual: base preto/grafite/cinza, roxo de destaque (`--destaque`) e campos editáveis em roxo,
   filtros em lilás; gráficos coloridos.
-- Atualização automática do app (recarrega quando chega versão nova). Testes: 121 automáticos (`npm test`).
+- Atualização automática do app (recarrega quando chega versão nova). Testes: 130 automáticos (`npm test`).
 
 ## Decisões importantes
 

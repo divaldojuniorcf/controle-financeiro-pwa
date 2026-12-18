@@ -1,5 +1,14 @@
 [
   {
+    "versao": "2026-12-19",
+    "titulo": "Novidades no seu app",
+    "itens": [
+      "Nova aba Orçamento: defina quanto quer gastar por mês em cada categoria, para um mês ou para vários meses de uma vez.",
+      "No Dashboard, o bloco \"Orçamento do mês\" mostra se cada categoria ficou dentro do planejado, se está perto do limite (a partir de 80%) ou se estourou, com quantos % e qual valor passou.",
+      "Ele também explica o resultado do mês: se o mês ficou no vermelho por causa de uma categoria orçada ou se tudo correu dentro do planejamento."
+    ]
+  },
+  {
     "versao": "2026-12-13",
     "titulo": "Novidades no seu app",
     "itens": [

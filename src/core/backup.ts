@@ -30,5 +30,6 @@ export function gerarBackup(estado: Estado, dataAnalise: DataISO | null, agora =
     lancamentos: estado.lancamentos.map(semId),
     investimentos: estado.investimentos.map(semId),
     baixas: estado.baixas,
+    orcamentos: (estado.orcamentos ?? []).map(semId),
   };
 }

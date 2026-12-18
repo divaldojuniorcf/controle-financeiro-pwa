@@ -290,3 +290,16 @@ export function Marca() {
     </div>
   );
 }
+
+/** Campo "Pesquisar pelo nome" (Lançamentos, Orçamento e Investimentos), com botão Limpar. */
+export function CampoPesquisa({ valor, onChange, exemplo }: { valor: string; onChange: (v: string) => void; exemplo: string }) {
+  return (
+    <label className="campo">
+      <span>Pesquisar pelo nome</span>
+      <div style={{ display: "flex", gap: 8 }}>
+        <input type="search" value={valor} onChange={(e) => onChange(e.target.value)} placeholder={exemplo} autoComplete="off" enterKeyHint="search" />
+        {valor.trim() !== "" && <button type="button" className="botao" onClick={() => onChange("")}>Limpar</button>}
+      </div>
+    </label>
+  );
+}

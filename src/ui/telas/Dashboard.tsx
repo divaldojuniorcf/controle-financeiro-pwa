@@ -3,6 +3,7 @@ import { useApp } from "../../app/estado";
 import { calcularDashboard, CORES_SITUACAO, REGRA_DIAGNOSTICO } from "../../core/dashboard";
 import { formatarData, formatarMesAno, isoParaSerial, nomeDoMes } from "../../core/datas";
 import { moeda, percentual } from "../../core/numeros";
+import { avaliarOrcamentos, fraseDaLinha, resumoDoOrcamento } from "../../core/orcamento";
 import { CampoFiltroData, Card, Faixa, Tela } from "../componentes";
 import {
   GraficoCarteira, GraficoComprometimento, GraficoDespesas, GraficoEntradasSaidas, GraficoFontes, GraficoSaldo, GraficoSituacao,
@@ -34,9 +35,11 @@ function TabelaApoio({ cabecalho, linhas, total }: { cabecalho: string[]; linhas
 }
 
 export function Dashboard() {
-  const { contas, ui, alterarUi } = useApp();
+  const { estado, contas, ui, alterarUi } = useApp();
   const d = useMemo(() => calcularDashboard(contas, ui.dataAnalise ? isoParaSerial(ui.dataAnalise) : null), [contas, ui.dataAnalise]);
   const cor = CORES_SITUACAO[d.situacao];
+  // Orçamento do mês analisado: só aparece se houver orçamento valendo; não muda o diagnóstico.
+  const orcamento = useMemo(() => avaliarOrcamentos(estado.orcamentos, contas.pagar, d.mesAnalisado), [estado.orcamentos, contas, d.mesAnalisado]);
 
   return (
     <Tela
@@ -99,6 +102,17 @@ export function Dashboard() {
         <ul>{d.frases.map((f, k) => <li key={k}>{f}</li>)}</ul>
       </div>
       <p className="ajuda">{REGRA_DIAGNOSTICO}</p>
+
+      {orcamento.length > 0 && (
+        <>
+          <Faixa cor="escura">ORÇAMENTO DO MÊS ({formatarMesAno(d.mesAnalisado)})</Faixa>
+          <div className="diagnostico" style={orcamento.some((l) => l.situacao === "estourado")
+            ? { background: "#FFC7CE", color: "#9C0006" } : { background: "#C6EFCE", color: "#006100" }}>
+            <div className="forte" style={{ fontSize: 15 }}>{resumoDoOrcamento(orcamento, d.saldoMes)}</div>
+            <ul>{orcamento.map((l) => <li key={l.categoria}>{fraseDaLinha(l)}</li>)}</ul>
+          </div>
+        </>
+      )}
 
       <Faixa cor="tabela">INDICADORES DO DIAGNÓSTICO</Faixa>
       <TabelaApoio
