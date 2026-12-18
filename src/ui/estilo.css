@@ -37,12 +37,15 @@ button, input, select { font: inherit; }
 .erro { color: var(--negativo); }
 
 /* Título e ajuda */
-.titulo-tela { font-size: 16pt; font-weight: 700; color: var(--titulo); margin: 4px 0 2px; }
-.titulo-tela.grande { font-size: 20pt; }
-.ajuda { font-style: italic; color: var(--ajuda); font-size: 13px; margin: 0 0 12px; line-height: 1.35; }
+.titulo-tela { font-size: 23px; font-weight: 800; letter-spacing: -.01em; line-height: 1.15; color: var(--titulo); margin: 6px 0 10px; }
+.titulo-tela::after { content: ""; display: block; width: 32px; height: 3px; border-radius: 2px; background: var(--destaque); margin-top: 7px; }
+.titulo-tela.grande { font-size: 28px; }
+.ajuda { color: #3c4043; font-size: 13.5px; margin: 0 0 12px; line-height: 1.4; }
+/* A explicação logo abaixo do título da tela fica num quadro cinza-claro, com fio grafite à esquerda. */
+.titulo-tela + .ajuda { background: var(--fundo-suave); border-left: 3px solid var(--faixa-mes); border-radius: 0 8px 8px 0; padding: 8px 10px; margin-bottom: 14px; }
 
 /* Faixas de bloco */
-.faixa { color: #fff; font-weight: 700; font-size: 13px; padding: 6px 10px; margin: 16px 0 8px; border-radius: 4px; letter-spacing: .02em; }
+.faixa { color: #fff; font-weight: 800; font-size: 13.5px; padding: 8px 12px; margin: 18px 0 8px; border-radius: 6px; letter-spacing: .02em; box-shadow: inset 4px 0 0 var(--destaque); }
 .faixa.escura { background: var(--faixa-escura); }
 .faixa.mes { background: var(--faixa-mes); }
 .faixa.cinza { background: var(--faixa-cinza); }
@@ -51,14 +54,14 @@ button, input, select { font: inherit; }
 /* Cards */
 .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .card { border: 1px solid #d5d8da; border-radius: 8px; padding: 8px 10px; background: #fff; min-width: 0; }
-.card .rotulo { font-size: 10pt; font-weight: 700; color: var(--ajuda); line-height: 1.2; }
+.card .rotulo { font-size: 10pt; font-weight: 700; color: #3c4043; line-height: 1.2; }
 .card .valor { font-size: 14pt; font-weight: 700; margin-top: 4px; overflow-wrap: anywhere; }
 .neg { color: var(--negativo); }
 .pos { color: var(--positivo); }
 
 /* Campos */
 .campo { display: grid; gap: 4px; margin-bottom: 12px; }
-.campo > span { font-size: 13px; font-weight: 600; color: var(--ajuda); }
+.campo > span { font-size: 13px; font-weight: 700; color: var(--cab-tabela); }
 .campo input, .campo select {
   width: 100%; min-height: 44px; padding: 8px 10px; border: 1px solid #c9cdd0; border-radius: 8px;
   background: #fff; color: var(--editavel); font-size: 16px; /* 16px evita zoom no iPhone */
@@ -111,7 +114,7 @@ button, input, select { font: inherit; }
   background: #fff; width: 100%; max-width: 640px; max-height: 92dvh; overflow-y: auto;
   border-radius: 14px 14px 0 0; padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
 }
-.folha h2 { margin: 0 0 12px; font-size: 18px; color: var(--titulo); }
+.folha h2 { margin: 0 0 12px; font-size: 20px; font-weight: 800; color: var(--titulo); }
 .aviso { background: #ffeb9c; color: #7f6000; border-radius: 8px; padding: 8px 10px; font-size: 13px; margin: 8px 0; }
 
 .boas-vindas { max-width: 480px; margin: 0 auto; padding: calc(32px + env(safe-area-inset-top)) 16px 32px; }
@@ -136,7 +139,7 @@ button, input, select { font: inherit; }
 @media (min-width: 560px) { .cards.tres { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .rotulo-saldo { font-size: 10pt; font-weight: 700; margin-top: 2px; }
 .grafico { margin: 8px 0 16px; padding: 10px 8px 4px; border: 1px solid #d5d8da; border-radius: 8px; background: #fff; }
-.grafico figcaption { font-size: 14px; font-weight: 700; color: var(--titulo); margin: 0 4px 6px; }
+.grafico figcaption { font-size: 15px; font-weight: 800; color: var(--titulo); margin: 0 4px 6px; }
 .grafico .recharts-legend-item-text { color: #1a1a1a !important; }
 .diagnostico { border-radius: 8px; padding: 10px 12px; }
 .diagnostico ul { margin: 6px 0 0; padding-left: 18px; line-height: 1.45; font-size: 14px; }
