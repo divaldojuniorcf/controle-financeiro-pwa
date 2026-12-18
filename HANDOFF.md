@@ -82,6 +82,7 @@ scripts/         recortar-logo.mjs, gerar-icones.mjs, gerar-chaves-vapid.mjs, lo
 - **Orçamento** (aba própria; `src/core/orcamento.ts`): valor por mês para categorias de saída, de um mês até outro ou sem fim; se dois valem no mesmo mês, vale o último cadastrado; gasto = tudo que vence no mês (pago ou em aberto); aviso a partir de 80%, estourado acima de 100%. O Dashboard mostra "ORÇAMENTO DO MÊS" depois do diagnóstico (sem orçamento, nada aparece; não muda o diagnóstico). Fica no backup JSON (`orcamentos`); não está no CSV.
 - **Categorias** sem limite de quantidade. **Limpar dados** em Parâmetros (apaga lançamentos, baixas e investimentos; pede PIN).
 - **Novidades:** a tela só aparece depois que a dona libera em `/admin`; a notificação de atualização é opcional.
+  **Situação em 18/12/2026:** a última versão de novidades é a `2026-12-19` (aba Orçamento), já liberada pela usuária; não há novidade esperando liberação. Próxima entrada em `novidades.json` precisa de `versao` maior que `2026-12-19`.
 - **Marca Vérano Finance:** logo ORIGINAL da usuária (`scripts/logo-original/`), recortada por `node scripts/recortar-logo.mjs`
   em `public/marca/` (ela rejeitou redesenhos: usar sempre os recortes). Ícone com o V prateado (`npm run icones`); nome
   sugerido na Tela de Início "Vérano Finance"; animação de abertura (só ao abrir do zero; um toque pula); marca pequena
