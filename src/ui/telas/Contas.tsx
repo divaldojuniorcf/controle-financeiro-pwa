@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useApp } from "../../app/estado";
 import { alternarBaixas } from "../../core/baixas";
-import { cardsDeContas, listaDeContas, marcasPorDia, OPCOES_VISUALIZAR, periodoEscolhido, pesquisarItens, situacaoDoItem, TEXTOS_CONTAS, tituloDaLista, type FiltroContas, type Visualizar } from "../../core/contas";
+import { cardsDeContas, chavesParaMarcarTudo, listaDeContas, totalDosMarcados, marcasPorDia, OPCOES_VISUALIZAR, periodoEscolhido, pesquisarItens, situacaoDoItem, TEXTOS_CONTAS, tituloDaLista, type FiltroContas, type Visualizar } from "../../core/contas";
 import { edate, formatarData, hojeDoAparelho, isoParaSerial, primeiroDiaDoMes, serialParaIso } from "../../core/datas";
 import { moeda } from "../../core/numeros";
 import { analisarCodigo } from "../../core/pagamento";
@@ -63,6 +63,10 @@ export function Contas({ tipo }: { tipo: TipoBaixa }) {
     }
   }
 
+  const selecao = totalDosMarcados(lista, marcados);
+  const paraMarcarTudo = chavesParaMarcarTudo(lista);
+  const tudoMarcado = paraMarcarTudo.length > 0 && paraMarcarTudo.every((c) => marcados.has(c));
+
   function aplicarVarios() {
     alternar(lista.filter((i) => marcados.has(i.chave)));
     setMarcados(new Set());
@@ -113,11 +117,21 @@ export function Contas({ tipo }: { tipo: TipoBaixa }) {
           <button className="botao" onClick={() => setVarios(true)} disabled={lista.length === 0}>Marcar vários</button>
         ) : (
           <>
-            <button className="botao primario" disabled={marcados.size === 0} onClick={aplicarVarios}>Aplicar ✔ ({marcados.size})</button>
+            <button className="botao primario" disabled={selecao.quantidade === 0} onClick={aplicarVarios}>Aplicar ✔ ({selecao.quantidade})</button>
+            <button className="botao" disabled={paraMarcarTudo.length === 0}
+              onClick={() => setMarcados(tudoMarcado ? new Set() : new Set(paraMarcarTudo))}>{tudoMarcado ? "Desmarcar tudo" : "Marcar tudo"}</button>
             <button className="botao" onClick={() => { setVarios(false); setMarcados(new Set()); }}>Cancelar</button>
           </>
         )}
       </div>
+
+      {varios && (
+        <p className="sec" aria-live="polite">
+          {selecao.quantidade === 0
+            ? `Toque nas contas para selecionar. "Marcar tudo" seleciona as em aberto que estão na lista${pesquisando ? " (só as da pesquisa)" : ""}.`
+            : <>{selecao.quantidade} {selecao.quantidade === 1 ? "selecionada" : "selecionadas"} · total <b>{moeda(selecao.total)}</b></>}
+        </p>
+      )}
 
       <div className="lista">
         <div className="cab" style={{ gridTemplateColumns: COLUNAS }}>

@@ -116,7 +116,8 @@ function Lembretes() {
                 try {
                   await desativarNotificacoes(cfg);
                 } finally {
-                  alterarUi((u) => ({ ...u, notificacoes: null }));
+                  // Quem desativou escolheu não usar: a oferta ao abrir o app não volta.
+                  alterarUi((u) => ({ ...u, notificacoes: null, naoOferecerNotificacoes: true }));
                   registrarSituacao({ ultima: null, agendados: 0, erro: null });
                 }
                 setMsg("Lembretes desativados.");

@@ -70,6 +70,8 @@ scripts/         recortar-logo.mjs, gerar-icones.mjs, gerar-chaves-vapid.mjs, lo
   próximas?" (leva valor, nome, categoria, tipo, Pix e a mudança de dia; não mexe nas pagas); Duplicar; pesquisa por nome;
   código Pix/boleto com "Pagar" (copia) e **Ler pela câmera** (boleto ITF 44 e QR Pix; confere os dígitos, converte em
   linha digitável, preenche valor e vencimento; fator de vencimento com a base nova de 22/02/2025).
+- **Oferta de ativar os lembretes ao abrir** (`src/core/ofertaNotificacoes.ts`, tela `OfertaNotificacoes` em `Pin.tsx`): depois de entrar com o PIN (e depois da oferta do Face ID), igual à do Face ID: volta a cada entrada até ativar ou "Não perguntar mais" (`ui.naoOferecerNotificacoes`); "Agora não" só pula desta vez; desativar em Parâmetros conta como não perguntar. Não aparece sem suporte (iPhone fora do app da Tela de Início) nem com permissão já recusada no aparelho. No navegador de teste a permissão vem "denied": para ver a tela, sobrescrever `Notification.permission` para "default" antes de digitar o PIN; nunca tocar em "Ativar lembretes" nos testes.
+- **Marcar vários (Contas a Pagar/Receber):** botão "Marcar tudo"/"Desmarcar tudo" seleciona só as contas VISÍVEIS (respeita a pesquisa) e só as EM ABERTO (sem ✔), decisão da usuária; à mão ainda dá para selecionar uma paga (aplicar desfaz a baixa). Mostra "N selecionadas · total R$" somando só os selecionados visíveis (`chavesParaMarcarTudo`, `totalDosMarcados` em `src/core/contas.ts`).
 - **Investimentos em % do CDI** (`src/core/cdi.ts`, `src/app/cdi.ts`): "Como rende" = % ao ano ou % do CDI (`pctCDI`, 1,1 = 110%). Como bancos/corretoras: cada dia útil rende o CDI DAQUELE dia (série 12 do Banco Central, buscada direto pelo app em `api.bcb.gov.br`, que permite CORS; dado público, sem dados da usuária; cópia no IndexedDB `dados/serieCDI`, atualizada 1x por dia). Depois do último dia publicado e nas projeções, usa o último CDI em dias úteis (seg. a sex., sem feriados). Sem série ainda, rende 0. Taxa equivalente ao ano (base 252) e ao mês aparecem na tela. Os em % ao ano não mudaram.
 - **Tipo e nome do investimento:** `tipo` (lista editável em Parâmetros, `tiposInvestimento`, padrão em `TIPOS_INVESTIMENTO_PADRAO`) e o campo `ativo` virou "Nome (para que é)". Totais "Por nome" e "Por tipo" (só aportes até hoje). Tipo e % do CDI vão no backup e no CSV (CSV antigo de 5 colunas ainda importa).
 - **Investimentos:** aporte pode repetir (Mensal ou Semanal, N vezes, "(k/N)" no nome; a data de resgate é a mesma para todos); ao editar um, pergunta "alterar os próximos?" (não mexe nos já pagos). Regras em `recorrencia.ts` (`gerarAportes`, `alterarProximosAportes`).
@@ -90,7 +92,7 @@ scripts/         recortar-logo.mjs, gerar-icones.mjs, gerar-chaves-vapid.mjs, lo
   sugerido na Tela de Início "Vérano Finance"; animação de abertura (só ao abrir do zero; um toque pula); marca pequena
   no topo das telas. Visual: base preto/grafite/cinza, roxo de destaque (`--destaque`) e campos editáveis em roxo,
   filtros em lilás; gráficos coloridos.
-- Atualização automática do app (recarrega quando chega versão nova). Testes: 139 automáticos (`npm test`).
+- Atualização automática do app (recarrega quando chega versão nova). Testes: 144 automáticos (`npm test`).
 
 ## Decisões importantes
 

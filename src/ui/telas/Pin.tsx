@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { RespostaOferta } from "../../core/biometria";
+import { HORA_LEMBRETE, HORA_LEMBRETE_HOJE } from "../../core/lembretes";
 import { esperarAbertura } from "../Abertura";
 import { criptografiaDisponivel, MSG_SEM_HTTPS, PIN_VALIDO, PinIncorreto } from "../../storage/cripto";
 
@@ -211,6 +212,46 @@ export function OfertaBiometria({
         <button className="botao" onClick={() => aoResponder("nao-perguntar")} disabled={ocupado}>Não perguntar mais</button>
       </div>
       <p className="sec">Dá para ativar ou desativar depois em Parâmetros → Segurança.</p>
+    </main>
+  );
+}
+
+/** Ao abrir o app: oferece ativar os lembretes de vencimento (regra em src/core/ofertaNotificacoes.ts). */
+export function OfertaNotificacoes({
+  aoAtivar, aoResponder,
+}: { aoAtivar: () => Promise<void>; aoResponder: (r: Exclude<RespostaOferta, "ativou">) => void }) {
+  const [erro, setErro] = useState<string | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+
+  async function ativar() {
+    setOcupado(true);
+    setErro(null);
+    try {
+      await aoAtivar();
+    } catch (x) {
+      setErro((x as Error).message);
+      setOcupado(false);
+    }
+  }
+
+  return (
+    <main className="boas-vindas">
+      <h1 className="titulo-tela grande">Ativar os lembretes?</h1>
+      <p className="ajuda">
+        O app avisa as contas a pagar e a receber <b>na véspera, às {HORA_LEMBRETE}h</b>, e <b>no dia do vencimento, às {HORA_LEMBRETE_HOJE}h</b>, mesmo
+        fechado. A notificação mostra só os nomes das contas, sem valores. O iPhone vai pedir para permitir notificações: toque em <b>Permitir</b>.
+      </p>
+      {erro && <p className="aviso">{erro}</p>}
+      <div className="botoes">
+        <button className="botao primario" onClick={() => void ativar()} disabled={ocupado}>
+          {ocupado ? "Ativando…" : "Ativar lembretes"}
+        </button>
+        <button className="botao" onClick={() => aoResponder("agora-nao")} disabled={ocupado}>{erro ? "Continuar" : "Agora não"}</button>
+      </div>
+      <div className="botoes" style={{ marginTop: 32 }}>
+        <button className="botao" onClick={() => aoResponder("nao-perguntar")} disabled={ocupado}>Não perguntar mais</button>
+      </div>
+      <p className="sec">Dá para ativar ou desativar depois em Parâmetros → Lembretes de vencimento.</p>
     </main>
   );
 }

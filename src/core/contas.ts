@@ -205,3 +205,20 @@ export function pesquisarPorNome<T>(itens: T[], termo: string, nome: (x: T) => s
 
 /** Lançamentos pela descrição. */
 export const pesquisarLancamentos = (lancamentos: Lancamento[], termo: string) => pesquisarPorNome(lancamentos, termo, (l) => l.descricao);
+
+/** "Marcar tudo" no "Marcar vários": só as contas visíveis na lista que ainda estão em aberto (sem ✔). */
+export function chavesParaMarcarTudo(lista: ItemConta[]): string[] {
+  return lista.filter((i) => !i.pago).map((i) => i.chave);
+}
+
+/** Total e quantidade dos selecionados que estão visíveis na lista (os escondidos pela pesquisa não contam). */
+export function totalDosMarcados(lista: ItemConta[], marcados: ReadonlySet<string>): { quantidade: number; total: number } {
+  let quantidade = 0;
+  let total = 0;
+  for (const i of lista) {
+    if (!marcados.has(i.chave)) continue;
+    quantidade++;
+    total += i.valor ?? 0;
+  }
+  return { quantidade, total: Math.round(total * 100) / 100 };
+}

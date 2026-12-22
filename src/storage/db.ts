@@ -17,6 +17,8 @@ export interface EstadoUi {
   notificacoes: { id: string; token: string } | null;
   /** "Não perguntar mais" na oferta de Face ID / Touch ID depois do PIN (vale só neste aparelho). */
   naoOferecerBiometria: boolean;
+  /** "Não perguntar mais" na oferta de ativar os lembretes ao abrir o app (ou desativou em Parâmetros). */
+  naoOferecerNotificacoes?: boolean;
 }
 
 export const UI_PADRAO: EstadoUi = {
